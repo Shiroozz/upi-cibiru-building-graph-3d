@@ -164,43 +164,46 @@ function createBuildingModel() {
     nodes.set(liftSouthId(f), { id: liftSouthId(f), name: `Lift Selatan Lt.${fl}`, type: "lift", side: "south", floor: f, pos: { x: LAYOUT.liftX, y, z: LAYOUT.southCorrZ } });
 
     if (f === 0) {
-      nodes.set(ENTRANCE_WEST_ID, { id: ENTRANCE_WEST_ID, name: "PB · Pintu Barat Lt.1", type: "entrance", floor: 0, pos: { x: LAYOUT.westCorrX, y, z: LAYOUT.zMid }, doorPos: { x: LAYOUT.westEntranceX, y, z: LAYOUT.westEntranceZ } });
-      nodes.set(ENTRANCE_SOUTH_ID, { id: ENTRANCE_SOUTH_ID, name: "PS · Pintu Selatan Lt.1", type: "entrance", floor: 0, pos: { x: LAYOUT.southEntranceX, y, z: LAYOUT.southCorrZ }, doorPos: { x: LAYOUT.southEntranceX, y, z: LAYOUT.southEntranceZ } });
+      nodes.set(ENTRANCE_WEST_ID, { id: ENTRANCE_WEST_ID, name: "PB · Pintu Utama Utara Lt.1", type: "entrance", floor: 0, pos: { x: LAYOUT.westCorrX, y, z: LAYOUT.zMid }, doorPos: { x: LAYOUT.westEntranceX, y, z: LAYOUT.westEntranceZ } });
+      nodes.set(ENTRANCE_SOUTH_ID, { id: ENTRANCE_SOUTH_ID, name: "PS · Pintu Samping Timur Lt.1", type: "entrance", floor: 0, pos: { x: LAYOUT.southEntranceX, y, z: LAYOUT.southCorrZ }, doorPos: { x: LAYOUT.southEntranceX, y, z: LAYOUT.southEntranceZ } });
     }
 
     const pushSeg = (code, a, b, dist, time) => corridorSegments.push({ key: edgeKey(a, b), code, a, b, floor: f, dist, time });
     const fW = spec.west[0].id, lW = spec.west[spec.west.length - 1].id;
     const fE = spec.east[0].id, sE = spec.east[1].id, lE = spec.east[spec.east.length - 1].id;
 
-    pushSeg(`K${fl}-U1`, fW, stairNorthId(f), 10, 8);
-    pushSeg(`K${fl}-U2`, stairNorthId(f), fE, 10, 8);
+    const t2m = (t) => Math.round(t * 0.8 * 100) / 100;
+    const m2s = (m) => m / 1.2;
+    const segT = (code, a, b, tiles) => { const d = t2m(tiles); pushSeg(code, a, b, d, m2s(d)); };
+    segT(`K${fl}-U1`, fW, stairNorthId(f), f === 0 ? 7.5 : 6.5);
+    segT(`K${fl}-U2`, stairNorthId(f), fE, f === 0 ? 11.5 : 6.5);
     if (f === 0) {
-      pushSeg("K1-B1", "R101", "R102", 10, 8);
-      pushSeg("K1-B2", "R102", ENTRANCE_WEST_ID, 7, 6);
-      pushSeg("K1-B3", ENTRANCE_WEST_ID, "R103", 7, 6);
-      pushSeg("K1-B4", "R103", "R104", 10, 8);
+      segT("K1-B1", "R101", "R102", 13);
+      segT("K1-B2", "R102", ENTRANCE_WEST_ID, 8);
+      segT("K1-B3", ENTRANCE_WEST_ID, "R103", 8);
+      segT("K1-B4", "R103", "R104", 13);
     } else if (f === 3) {
-      pushSeg("K4-B1", PERPUS_ID, "R401", 14, 11);
-      pushSeg("K4-B2", "R401", "R402", 10, 8);
+      segT("K4-B1", PERPUS_ID, "R401", 22);
+      segT("K4-B2", "R401", "R402", 10);
     } else if (f === 4) {
-      pushSeg("K5-B1", "R501", "R502", 7, 6);
-      pushSeg("K5-B2", "R502", "R503", 7, 6);
-      pushSeg("K5-B3", "R503", "R504", 7, 6);
-      pushSeg("K5-B4", "R504", "R505", 7, 6);
+      segT("K5-B1", "R501", "R502", 8);
+      segT("K5-B2", "R502", "R503", 8);
+      segT("K5-B3", "R503", "R504", 8);
+      segT("K5-B4", "R504", "R505", 8);
     } else {
-      pushSeg(`K${fl}-B1`, `R${fl}01`, `R${fl}02`, 10, 8);
-      pushSeg(`K${fl}-B2`, `R${fl}02`, `R${fl}03`, 14, 11);
-      pushSeg(`K${fl}-B3`, `R${fl}03`, `R${fl}04`, 10, 8);
+      segT(`K${fl}-B1`, `R${fl}01`, `R${fl}02`, 10);
+      segT(`K${fl}-B2`, `R${fl}02`, `R${fl}03`, 12);
+      segT(`K${fl}-B3`, `R${fl}03`, `R${fl}04`, 10);
     }
-    pushSeg(`K${fl}-T1`, fE, sE, 10, 8);
-    pushSeg(`K${fl}-T2`, sE, tId, 14, 11);
-    pushSeg(`K${fl}-T3`, tId, lE, 14, 11);
-    pushSeg(`K${fl}-S1`, lW, stairSouthId(f), 10, 8);
+    segT(`K${fl}-T1`, fE, sE, 13);
+    segT(`K${fl}-T2`, sE, tId, 6);
+    segT(`K${fl}-T3`, tId, lE, 13);
+    segT(`K${fl}-S1`, lW, stairSouthId(f), f === 0 ? 7.5 : 6.5);
     if (f === 0) {
-      pushSeg("K1-S2", stairSouthId(0), ENTRANCE_SOUTH_ID, 7, 6);
-      pushSeg("K1-S3", ENTRANCE_SOUTH_ID, lE, 6, 5);
+      segT("K1-S2", stairSouthId(0), ENTRANCE_SOUTH_ID, 6.5);
+      segT("K1-S3", ENTRANCE_SOUTH_ID, lE, 5);
     } else {
-      pushSeg(`K${fl}-S2`, stairSouthId(f), lE, 10, 8);
+      segT(`K${fl}-S2`, stairSouthId(f), lE, 6.5);
     }
   }
   return { nodes, roomsByFloor, allRooms: roomsByFloor.flat(), corridorSegments };
@@ -230,8 +233,8 @@ function evaluateScenario(model, sc) {
   }
   for (let f = 0; f < NUM_FLOORS; f++) {
     const fl = f + 1;
-    if (sc.northLiftOn) { addD(stairNorthId(f), liftNorthId(f), 4, 4, "lift-access", { code: `AL${fl}-U` }); addD(liftNorthId(f), stairNorthId(f), 4, 4, "lift-access", { code: `AL${fl}-U` }); addU(stairNorthId(f), liftNorthId(f), "lift-access"); }
-    if (sc.southLiftOn) { addD(stairSouthId(f), liftSouthId(f), 4, 4, "lift-access", { code: `AL${fl}-S` }); addD(liftSouthId(f), stairSouthId(f), 4, 4, "lift-access", { code: `AL${fl}-S` }); addU(stairSouthId(f), liftSouthId(f), "lift-access"); }
+    if (sc.northLiftOn) { addD(stairNorthId(f), liftNorthId(f), 2.8 / 1.2, 2.8, "lift-access", { code: `AL${fl}-U` }); addD(liftNorthId(f), stairNorthId(f), 2.8 / 1.2, 2.8, "lift-access", { code: `AL${fl}-U` }); addU(stairNorthId(f), liftNorthId(f), "lift-access"); }
+    if (sc.southLiftOn) { addD(stairSouthId(f), liftSouthId(f), 2.8 / 1.2, 2.8, "lift-access", { code: `AL${fl}-S` }); addD(liftSouthId(f), stairSouthId(f), 2.8 / 1.2, 2.8, "lift-access", { code: `AL${fl}-S` }); addU(stairSouthId(f), liftSouthId(f), "lift-access"); }
   }
   for (let f = 0; f < NUM_FLOORS - 1; f++) {
     const a = f + 1, b = f + 2;
@@ -335,47 +338,47 @@ const SCENARIOS = [
     mode: "stress",
     kicker: "Navigasi Normal (Dijkstra)",
     title: "MOBILISASI NORMAL — PB (LT.1) → R506 (LT.5)",
-    sub: "Rute optimal memanfaatkan koridor cincin + Lift Utara",
+    sub: "49,6 m · 42 petak · 52,0 dtk (Lift Barat LU, 0 AP/Br)",
     pillClass: "safe",
     northLiftOn: true, southLiftOn: true, northStairOn: true, southStairOn: true,
     blocked: [],
     originId: ENTRANCE_WEST_ID, targetId: "R506",
-    note: "<strong>Aplikasi Dijkstra:</strong> Algoritma memilih koridor <code>K1-B2 → K1-B1 → K1-U1</code> lalu naik <strong>Lift Utara</strong> ke Lt.5 karena bobot lift (<code>24 dtk</code>) jauh lebih cepat dibanding naik tangga 4 lantai (<code>88 dtk</code>).",
+    note: "<strong>Aplikasi Dijkstra:</strong> Algoritma memilih koridor <code>K1-B2 → K1-B1 → K1-U1</code> lalu naik <strong>Lift Barat (LU)</strong> ke Lt.5: total <strong>49,6 m (42 petak) · 52,0 dtk</strong> vs tangga 84,0 m · 111,3 dtk.",
   },
   {
     mode: "stress",
     kicker: "Uji Darurat Mati Listrik",
     title: "MATI LISTRIK — PB (LT.1) → PERPUSTAKAAN (LT.4)",
-    sub: "Lift padam — navigasi beralih mendaki Tangga Utara (↑22 dtk/lt)",
+    sub: "70,0 m · 35 petak · 89,3 dtk (vs 45,6 m · 49,0 dtk normal, 1,82×)",
     pillClass: "warn",
     northLiftOn: false, southLiftOn: false, northStairOn: true, southStairOn: true,
     blocked: [],
     originId: ENTRANCE_WEST_ID, targetId: PERPUS_ID,
     showBaseline: true,
-    note: "<strong>Bobot Graf Berarah Asimetris:</strong> Tanpa lift, jalur menuju <code>PERPUS</code> (Lt.4) beralih ke <code>TGU(1↑2→3→4)</code>. Garis biru putus-putus menunjukkan rute normal via Lift Utara.",
+    note: "<strong>Bobot Graf Berarah Asimetris:</strong> Tanpa lift, jalur menuju <code>PERPUS</code> (Lt.4) beralih ke <code>TGU(1↑2→3→4)</code>. Garis biru putus-putus menunjukkan rute normal via Lift Barat (LU).",
   },
   {
     mode: "stress",
     kicker: "Gangguan Ganda (Memutar)",
     title: "BLOKIR KORIDOR LT.3 — R302 → R303 MEMUTAR",
-    sub: "Koridor K3-B2 & K3-T2 diblokir — rute memutar lewat Lt.4 (Perpus)",
+    sub: "90,4 m · 78 petak · 88,0 dtk vs 9,6 m · 8,0 dtk normal (11,00×)",
     pillClass: "warn",
     northLiftOn: false, southLiftOn: false, northStairOn: true, southStairOn: true,
     blocked: [edgeKey("R302", "R303"), edgeKey("R306", toiletId(2))],
     originId: "R302", targetId: "R303",
     showBaseline: true,
-    note: "<strong>Redundansi 3D &amp; Tarjan:</strong> Pemotongan cincin Lt.3 memunculkan <strong>6 Titik Rawan (AP)</strong> &amp; <strong>8 Jembatan Kritis</strong> (oranye). Rute memutar lewat <code>Lt.4 (PERPUS)</code> karena lebih hemat 8 dtk dibanding Lt.2.",
+    note: "<strong>Redundansi 3D &amp; Tarjan:</strong> Pemotongan cincin Lt.3 memunculkan <strong>6 Titik Rawan (AP)</strong> &amp; <strong>8 Jembatan Kritis</strong> (oranye). Setelah kalibrasi <code>32 petak = 25,6 m</code>, jalur memutar via Lt.2 &amp; Lt.4 sama-sama <strong>90,4 m · 88,0 dtk</strong>.",
   },
   {
     mode: "stress",
     kicker: "Deteksi Isolasi (Tarjan)",
-    title: "SAYAP UTARA LT.3 TERISOLASI TOTAL",
-    sub: "Tangga Utara ditutup + blokir K3-B2 & K3-T2 → 4 kelas terputus",
+    title: "SAYAP BARAT-UTARA LT.3 TERISOLASI TOTAL",
+    sub: "Tangga Barat (TU) ditutup + blokir K3-B2 & K3-T2 → 4 kelas terputus",
     pillClass: "danger",
     northLiftOn: false, southLiftOn: false, northStairOn: false, southStairOn: true,
     blocked: [edgeKey("R302", "R303"), edgeKey("R306", toiletId(2))],
     originId: "R302", targetId: ENTRANCE_WEST_ID,
-    note: "<strong>Komponen Graf Terpisah:</strong> Penutupan <strong>Tangga Utara</strong> memutus jembatan terakhir sayap Utara Lt.3 — 4 kelas (<code>R301, R302, R305, R306</code>) terisolasi dari pintu keluar Lt.1!",
+    note: "<strong>Komponen Graf Terpisah:</strong> Penutupan <strong>Tangga Barat (TU)</strong> memutus jembatan terakhir — 4 kelas (<code>R301, R302, R305, R306</code>) terisolasi dari Pintu Utama PB!",
   },
 ];
 
@@ -403,7 +406,7 @@ pmrem.dispose();
 
 // Generous zoomed-out cinematic framing so all 5 expanded floors fit cleanly inside viewport
 const camera = new THREE.PerspectiveCamera(38, container.clientWidth / container.clientHeight, 0.1, 280);
-camera.position.set(46, 36, 52);
+camera.position.set(24, 28, -54);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -450,113 +453,17 @@ const grid = new THREE.GridHelper(120, 60, 0x2d2c28, 0x171715);
 grid.position.y = 0.015;
 scene.add(grid);
 
+const buildingRoot = new THREE.Group();
+buildingRoot.rotation.y = Math.PI / 2;
+scene.add(buildingRoot);
+
 const plinth = new THREE.Mesh(
-  new THREE.BoxGeometry(LAYOUT.width + 2, 0.5, LAYOUT.depth + 2),
+  new THREE.BoxGeometry(LAYOUT.depth + 2, 0.5, LAYOUT.width + 2),
   new THREE.MeshStandardMaterial({ color: 0x1c1c1a, roughness: 0.85, metalness: 0.12 }),
 );
 plinth.position.set(0, 0.25, 0);
 plinth.receiveShadow = true;
 scene.add(plinth);
-
-// Monochrome architectural compass rose on ground plane (canvas top → world -Z = Utara)
-// U = -Z, S = +Z, B = -X, T = +X (matches 90° CW rotated evacuation map orientation)
-function makeCompassTex() {
-  const size = 1024;
-  const cvs = document.createElement("canvas");
-  cvs.width = size; cvs.height = size;
-  const ctx = cvs.getContext("2d");
-  const c = size / 2;
-
-  ctx.beginPath();
-  ctx.arc(c, c, 388, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(10, 12, 15, 0.80)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(226, 232, 240, 0.30)";
-  ctx.lineWidth = 6;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(c, c, 344, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  ctx.save();
-  ctx.translate(c, c);
-  for (let i = 0; i < 36; i++) {
-    const major = i % 9 === 0;
-    const mid = i % 3 === 0;
-    const a = (i * Math.PI) / 18 - Math.PI / 2;
-    const r0 = 344;
-    const r1 = major ? 384 : mid ? 370 : 360;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
-    ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
-    ctx.strokeStyle = major ? "rgba(226, 232, 240, 0.55)" : "rgba(148, 163, 184, 0.32)";
-    ctx.lineWidth = major ? 6 : 3;
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  const drawPoint = (angle, length, halfWidth, light, dark) => {
-    const dx = Math.cos(angle), dy = Math.sin(angle);
-    const px = -dy, py = dx;
-    const tipX = c + dx * length, tipY = c + dy * length;
-    const midX = c + dx * length * 0.34, midY = c + dy * length * 0.34;
-    const leftX = midX + px * halfWidth, leftY = midY + py * halfWidth;
-    const rightX = midX - px * halfWidth, rightY = midY - py * halfWidth;
-
-    ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(tipX, tipY); ctx.lineTo(leftX, leftY); ctx.closePath();
-    ctx.fillStyle = light; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(tipX, tipY); ctx.lineTo(rightX, rightY); ctx.closePath();
-    ctx.fillStyle = dark; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(tipX, tipY); ctx.lineTo(leftX, leftY); ctx.lineTo(rightX, rightY); ctx.closePath();
-    ctx.strokeStyle = "rgba(15, 23, 42, 0.85)"; ctx.lineWidth = 3; ctx.stroke();
-  };
-
-  for (const a of [-Math.PI / 4, Math.PI / 4, (3 * Math.PI) / 4, (-3 * Math.PI) / 4]) {
-    drawPoint(a, 190, 34, "#64748b", "#334155");
-  }
-  // South (+Z), West (-X), East (+X)
-  drawPoint(Math.PI / 2, 292, 58, "#cbd5e1", "#64748b");
-  drawPoint(Math.PI, 276, 56, "#cbd5e1", "#64748b");
-  drawPoint(0, 276, 56, "#cbd5e1", "#64748b");
-
-  // North (U, -Z): emphasized pointed arrow
-  ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 16; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(c, c - 220); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(c, c - 330); ctx.lineTo(c + 74, c - 205); ctx.lineTo(c - 74, c - 205); ctx.closePath();
-  ctx.fillStyle = "#f8fafc"; ctx.fill();
-  ctx.strokeStyle = "rgba(15, 23, 42, 0.9)"; ctx.lineWidth = 4; ctx.stroke();
-
-  // Center hub
-  ctx.beginPath(); ctx.arc(c, c, 30, 0, Math.PI * 2);
-  ctx.fillStyle = "#0b0f17"; ctx.fill();
-  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 6; ctx.stroke();
-
-  // Cardinal letters: U (top = -Z), S (bottom = +Z), B (left = -X), T (right = +X)
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "700 104px Inter, system-ui, sans-serif";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText("U", c, 56);
-  ctx.fillText("S", c, size - 56);
-  ctx.fillText("B", 56, c + 4);
-  ctx.fillText("T", size - 56, c + 4);
-
-  const t = new THREE.CanvasTexture(cvs);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-}
-
-const compassTex = makeCompassTex();
-const compass = new THREE.Mesh(
-  new THREE.PlaneGeometry(5.6, 5.6),
-  new THREE.MeshBasicMaterial({ map: compassTex, transparent: true, depthWrite: false }),
-);
-compass.rotation.x = -Math.PI / 2;
-compass.position.set(LAYOUT.width / 2 + 3.2, 0.04, -7.0);
-scene.add(compass);
 
 function makeLabelTex(text, opts = {}) {
   const { w = 224, h = 88, bg = "rgba(15,23,42,0.92)", border = "rgba(148,163,184,0.55)", color = "#f8fafc", font = "800 40px Inter, sans-serif", radius = 12 } = opts;
@@ -624,7 +531,7 @@ const ringGeo = new THREE.TorusGeometry(0.55, 0.095, 12, 28);
 for (let f = 0; f < NUM_FLOORS; f++) {
   const fg = new THREE.Group();
   fg.position.y = floorY(f, 0);
-  scene.add(fg);
+  buildingRoot.add(fg);
   floorGroups.push(fg);
 
   const slab = new THREE.Mesh(new THREE.BoxGeometry(LAYOUT.width, 0.22, LAYOUT.depth), slabMat);
@@ -749,8 +656,8 @@ for (let f = 0; f < NUM_FLOORS; f++) {
       p.add(lPost, rPost, top, lbl);
       fg.add(p);
     };
-    addEnt(ENTRANCE_WEST_ID, -Math.PI / 2, "PB • PINTU BARAT");
-    addEnt(ENTRANCE_SOUTH_ID, 0, "PS • PINTU SELATAN");
+    addEnt(ENTRANCE_WEST_ID, -Math.PI / 2, "PB • PINTU UTAMA (U)");
+    addEnt(ENTRANCE_SOUTH_ID, 0, "PS • PINTU SAMPING (T)");
   }
 
   // Ring Corridors + Street-Name Symbol Labels
@@ -820,13 +727,13 @@ for (const [side, cz] of [["north", LAYOUT.northCoreZ], ["south", LAYOUT.southCo
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.05, 2.25, 2.25), cabinMat);
   cabin.position.set(LAYOUT.liftX, floorY(side === "north" ? 0 : 2, 0) + 1.15, cz);
 
-  scene.add(shaftBox, frame, cabin);
+  buildingRoot.add(shaftBox, frame, cabin);
   liftShafts[side] = { shaftBox, frame, shaftMat, frameMat, cabinMat };
   liftCabins[side] = cabin;
 }
 
 const overlayGroup = new THREE.Group();
-scene.add(overlayGroup);
+buildingRoot.add(overlayGroup);
 
 /* ===================== 4. CHOREOGRAPHED PRESENTATION TIMELINE ===================== */
 // Per-Scenario Cycle (9.6s):

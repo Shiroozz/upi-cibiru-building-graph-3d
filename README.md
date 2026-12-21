@@ -15,26 +15,35 @@ Proyek **Matematika Diskrit — Aplikasi Pohon (Kelompok 15, Kampus UPI Cibiru)*
 ```bash
 node server.mjs
 ```
-Lalu buka `http://127.0.0.1:5178` di browser.
+Buka:
+- Aplikasi 3D Utama: `http://localhost:5178/`
+- Auto-Preview (CodeSandbox/CodePen): `http://localhost:5178/embed-preview.html`
+- Deck Presentasi 5 Slide: `http://localhost:5178/ppt-presentasi-5-slide.html`
 
 ## Fitur Utama
-- **Visualisasi 3D Interaktif (Three.js r186):** Geometri 5 lantai (`35` ruang: 34 kelas + 1 Perpustakaan, `T1–T5`, `TU/TS`, `LU/LS`, `PB/PS`), kompas orientasi **`U / S / B / T`**, mode Exploded View, dan X-Ray graf 3D.
-- **Algoritma Dijkstra & SPT:** Pencarian rute tercepat/terpendek asimetris (naik tangga `22s`, turun `14s`, lift tunggu `12s + 3s/lt`).
-- **Algoritma Tarjan:** Deteksi otomatis *Articulation Points*, *Bridges*, komponen terhubung, dan ruang terisolasi saat terjadi gangguan.
-- **Skenario Siap Presentasi (S1–S5):** Normal (`62s`), Blackout Lt.5 (`118s`), Blackout Perpus (`96s`), Gangguan Ganda R302→R303 (`103s` lewat Lt.4), dan Sayap Terisolasi (`UNREACHABLE`).
-- **Deck Presentasi 5 Slide:** `ppt-presentasi-5-slide.html` (navigasi `←`/`→`/`Space`/`1–5`, `H` fokus 3D).
-- **Embed & CodePen:** `embed-preview.html` (`?minimal=1`, `?record=1`) dan folder `codepen/` (`1-html.html`, `2-css.css`, `3-js.js`).
+- **Jarak Lapangan sebagai Sumber Kebenaran (`graph-engine.js`):** `TILE_SIZE_M = 0.8` (`1 petak = 80 cm`, foto denah evakuasi Gedung Perkuliahan B Lt.1–2). Waktu koridor datar dihitung otomatis (`distanceM / WALK_SPEED_MPS`, `WALK_SPEED_MPS = 1.2 m/dtk`). Asumsi vertikal terpisah (`VERTICAL_ASSUMPTIONS`: tangga naik `22 dtk`/turun `14 dtk`/`14 m`, lift tunggu `12 dtk + 3 dtk/lt`).
+- **Orientasi Geografis Akurat (Tanpa Kompas Rose):** Grup bangunan diputar `+90°` terhadap sumbu `+Y` sehingga **Pintu Utama (`PB`) menghadap Utara (`U`, `-Z`)**, Zona Toilet di **Selatan (`S`, `+Z`)**, core Tangga/Lift kiri di **Barat (`B`, `-X`)**, dan core kanan + Pintu Samping (`PS`) di **Timur (`T`, `+X`)**.
+- **Toggle Optimasi Dijkstra:** **Waktu Tercepat (estimasi dtk)** vs **Jarak Terpendek (m)** (terbukti divergen pada `R301 → R201`: Tangga `22,7 dtk` vs Lift `20,0 m`).
+- **Analisis Ketahanan Tarjan:** *Articulation Points*, *Bridges*, komponen terhubung, dan ruang terisolasi real-time.
 
-## Data Lapangan & Orientasi Denah
-- **Skala Petak (`FIELD_MEASUREMENTS` di `graph-engine.js`):** `1 petak = 0,8 m` (Denah Evakuasi Gedung Perkuliahan B, Lt.1–2).
-  - Lt.1: pintu utama → koridor `8 petak` (`6,4 m`), koridor ke tangga `13 petak` (`10,4 m`), belok tangga `6 petak` (`4,8 m`), stub tangga `1,5 petak` (`1,2 m`), sisi timur `5 + 5 petak` (`4,0 + 4,0 m`).
-  - Lt.2: jarak lurus total **`32 petak` (`25,6 m` = `19 + 13 petak`)**, stub barat `6 petak` (`4,8 m`), belok tangga `5 petak` (`4,0 m`), akses lift `2–5 petak` (`1,6–4,0 m`).
-- **Orientasi:** Poster denah evakuasi diputar **90° searah jarum jam** agar selaras dengan model 3D (`B` = sayap pintu utama `PB`, `T` = sayap toilet `T1–T5`, `U` = `TU/LU`, `S` = `TS/LS`).
-- **Nama Ruang Asli Lt.1–Lt.2:** Dimuat pada `label` & `realName` di `graph-engine.js`, tampil pada dropdown, tooltip, dan `embed-preview.html`.
+## Ringkasan Pengukuran & Validasi S1–S5 (`|V|=62, |E|=78, |A|=180`)
+- **`PB → TU1` (Lt.1):** `28,5 petak` = `22,8 m` ≈ `19,0 dtk`
+- **`TS1 → R107` (Lt.1):** `11,5 petak` = `9,2 m` ≈ `7,7 dtk`
+- **Koridor Lurus Lt.2 (`R205 → R207`):** `32 petak` = `25,6 m` ≈ `21,3 dtk` (`19 + 13 petak`)
+- **Akses Lift (`AL`):** rentang `2–5 petak` (`1,6–4,0 m`), titik tengah `3,5 petak` (`2,8 m`)
 
-## Struktur File Penting
-- `index.html`, `main.js`, `graph-engine.js`, `scene-3d.js`, `styles.css`, `server.mjs` — Aplikasi 3D utama
-- `embed-preview.html` & `codepen/` — Prototype auto-presentasi & sinkronisasi CodePen/CodeSandbox
-- `full-app-standalone.html` — Salinan satu file aplikasi interaktif penuh
-- `ppt-presentasi-5-slide.html` & `ppt-5-slide/` — Deck presentasi 5 slide (web, PDF, PPTX)
-- `draf-docs-perhitungan-validasi.md`, `ekstrak-laporan-3-gaya.md`, `pdf-laporan/` — Laporan & validasi matematis (`Δ = 0,00`)
+| Skenario | Kondisi & Rute | Petak | Jarak | Waktu | AP / Br | Status |
+|---|---|---:|---:|---:|---:|---|
+| **S1 Normal** | `PB → R506` | 42,0 | 49,6 m | 52,0 dtk | 0 / 0 | Aman (`1,00×`) |
+| **S2 Blackout** | `PB → R506` (lift mati) | 35,0 | 84,0 m | 111,3 dtk | 0 / 0 | Aman (`2,14×`) |
+| **S3 Blackout** | `PB → PERPUS` (lift mati) | 35,0 | 70,0 m | 89,3 dtk | 0 / 0 | Aman (`1,82×`) |
+| **S4 Gangguan Ganda** | `R302 → R303` (blok `K3-B2`, `K3-T2`) | 78,0 | 90,4 m | 88,0 dtk | 6 / 8 | Memutar (`11,00×`) |
+| **S5 Terisolasi** | `R302 → PB` (+ tutup Tangga Barat `TU`) | ∞ | ∞ | **UNREACHABLE** | 10 / 12 | 2 Komponen (4 ruang) |
+
+## Dokumentasi & PDF (`docs-laporan/` & `pdf-laporan/`)
+- `1-Laporan-Formal-ID.pdf` — Laporan Formal (Bahasa Indonesia)
+- `2-Formal-Report-EN.pdf` — Formal Report (English)
+- `3-Laporan-ASD-STE100-ID.pdf` — Laporan Teknis Ringkas ASD-STE100 (Bahasa Indonesia)
+- `4-Report-ASD-STE100-EN.pdf` — Technical Report ASD-STE100 (English)
+- `5-Panduan-ELI5-ID-EN.pdf` — Panduan Presentasi ELI5 (ID & EN)
+- `6-Cheatsheet-Kode.pdf` — Cheatsheet Kode & Rumus Proyek

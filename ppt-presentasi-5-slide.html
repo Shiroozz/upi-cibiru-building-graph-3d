@@ -568,14 +568,14 @@
             <tr><th>Jenis Ruas / Simbol Jalan</th><th>Bobot Waktu w<sub>t</sub></th><th>Jarak w<sub>d</sub></th><th>Karakteristik</th></tr>
           </thead>
           <tbody>
-            <tr><td>Koridor Pendek (<code>K1-B2/B3</code>, <code>K5-B*</code>)</td><td class="mono">5–6 dtk</td><td class="mono">6–7 m</td><td>Simetris (2 arah)</td></tr>
-            <tr><td>Koridor Standar / Panjang (<code>K*-*</code>)</td><td class="mono">8 / 11 dtk</td><td class="mono">10 / 14 m</td><td>52 ruas bernama jalan</td></tr>
-            <tr><td>Akses Lobi Lift (<code>AL{lt}-U/S</code>)</td><td class="mono">4 dtk</td><td class="mono">4 m</td><td>Transisi tangga ↔ lift</td></tr>
+            <tr><td>Koridor Terukur Lt.1–2 (<code>1 petak = 0,8 m</code>)</td><td class="mono">÷ 1,2 m/dtk</td><td class="mono">4,0–10,4 m</td><td>10 ruas terukur langsung</td></tr>
+            <tr><td>Koridor Proporsional (Lt.3–5 <code>~est</code>)</td><td class="mono">÷ 1,2 m/dtk</td><td class="mono">5,2–17,6 m</td><td>Bentang lurus 32 petak (25,6 m)</td></tr>
+            <tr><td>Akses Lobi Lift (<code>AL{lt}-U/S</code>)</td><td class="mono">2,3 dtk</td><td class="mono">2,8 m</td><td>Rentang ukur 2–5 petak (1,6–4,0 m)</td></tr>
             <tr><td><strong>Tangga Vertikal (<code>TGU/TGS</code>)</strong></td><td class="mono pill-warn">↑22 / ↓14 dtk</td><td class="mono">14 m</td><td><strong>Asimetris</strong> (naik ≠ turun)</td></tr>
             <tr><td><strong>Lift Langsung (<code>LFU/LFS</code>)</strong></td><td class="mono pill-ok">12 + 3|g−f| dtk</td><td class="mono">4|g−f| m</td><td>40 busur multi-lantai</td></tr>
           </tbody>
         </table>
-        <div class="field-ref">Skala lapangan: 1 petak = 0,8 m (Denah Evakuasi Gedung Perkuliahan B Lt.1–2, orientasi diputar 90° searah jarum jam)</div>
+        <div class="field-ref">Jarak nyata: 1 petak = 0,8 m · Waktu: 1,2 m/dtk · Orientasi: Pintu Utama PB Utara (U), Toilet Selatan (S), Core Barat/Timur</div>
       </div>
       <div class="slide-foot">
         <span>Kanan: Visualisasi X-Ray 62 Simpul &amp; 78 Sisi di 3D</span>
@@ -600,30 +600,30 @@
           <button class="sc-card active" data-sub-sc="s1">
             <div class="sc-head">
               <strong>S1 — Operasi Normal (PB Lt.1 → R506 Lt.5)</strong>
-              <span class="sc-metric pill-ok">62 dtk • 61 m • 1,00×</span>
+              <span class="sc-metric pill-ok">49,6 m • 42 petak • 52,0 dtk</span>
             </div>
-            <div class="sc-path">K1-B2(6) → K1-B1(8) → K1-U1(8) → AL1-U(4) → LFU(1↑5: 24) → AL5-U(4) → K5-U2(8)</div>
+            <div class="sc-path">K1-B2(6,4m) → K1-B1(10,4m) → K1-U1(6m) → AL1-U(2,8m) → LFU(1↑5: 24s) → AL5-U(2,8m) → K5-U2(5,2m)</div>
           </button>
 
           <button class="sc-card" data-sub-sc="s2">
             <div class="sc-head">
               <strong>S2 — Mati Listrik (PB Lt.1 → R506 Lt.5)</strong>
-              <span class="sc-metric pill-warn">118 dtk • 93 m • 1,90×</span>
+              <span class="sc-metric pill-warn">84,0 m • 35 petak • 111,3 dtk</span>
             </div>
-            <div class="sc-path">Lift nonaktif → naik Tangga Utara 4 lantai: TGU(1↑2→3→4→5) = 4×22 = 88 dtk</div>
+            <div class="sc-path">Lift nonaktif → naik Tangga Barat (TU) 4 lantai: TGU(1↑2→3→4→5) = 4×22 = 88 dtk (2,14× wkt)</div>
           </button>
 
           <button class="sc-card" data-sub-sc="s3">
             <div class="sc-head">
               <strong>S3 — Mati Listrik ke Perpustakaan (PB → PERPUS Lt.4)</strong>
-              <span class="sc-metric pill-warn">96 dtk vs 59 dtk • 1,63×</span>
+              <span class="sc-metric pill-warn">70,0 m • 89,3 dtk vs 49,0 dtk</span>
             </div>
-            <div class="sc-path">K1-B2 → K1-B1 → K1-U1 → TGU(1↑2→3→4: 66 dtk) → K4-U1 (79 m)</div>
+            <div class="sc-path">K1-B2 → K1-B1 → K1-U1 → TGU(1↑2→3→4: 66 dtk) → K4-U1 (1,82× waktu / 1,54× jarak)</div>
           </button>
         </div>
 
         <div class="formula-bar" style="border-left-color:#10b981; margin-bottom:0;">
-          <strong>Hasil Ketahanan (S1–S3):</strong> Pemadaman listrik tunggal memperlambat mobilisasi hingga <strong>1,90×</strong>, tetapi gedung tetap <strong>2-Connected</strong> (<code>0 AP</code>, <code>0 Jembatan Kritis</code>, <code>0 Terisolasi</code>).
+          <strong>Hasil Ketahanan (S1–S3):</strong> Pemadaman listrik tunggal memperlambat mobilisasi hingga <strong>2,14×</strong>, tetapi gedung tetap <strong>2-Connected</strong> (<code>0 AP</code>, <code>0 Jembatan Kritis</code>, <code>0 Terisolasi</code>).
         </div>
       </div>
       <div class="slide-foot">
@@ -639,11 +639,11 @@
           <span class="kicker">03 • Analisis Kerentanan DFS Tree (Tarjan)</span>
           <span class="slide-tag warn">S4 • GANGGUAN GANDA LT.3</span>
         </div>
-        <h2 class="slide-title">Deteksi Titik Rawan &amp; Efek Pintas Perpustakaan Lt.4</h2>
+        <h2 class="slide-title">Deteksi Titik Rawan &amp; Jalur Memutar Lintas Lantai</h2>
 
         <div class="kpi-grid">
-          <div class="kpi-box warn"><span class="kpi-val">103s</span><span class="kpi-lbl">vs 11s Normal</span></div>
-          <div class="kpi-box warn"><span class="kpi-val">9,36×</span><span class="kpi-lbl">Rasio Memutar</span></div>
+          <div class="kpi-box warn"><span class="kpi-val">88,0s</span><span class="kpi-lbl">vs 8,0s Normal</span></div>
+          <div class="kpi-box warn"><span class="kpi-val">11,0×</span><span class="kpi-lbl">90,4 m · 78 petak</span></div>
           <div class="kpi-box danger"><span class="kpi-val">6</span><span class="kpi-lbl">Titik Rawan (AP)</span></div>
           <div class="kpi-box danger"><span class="kpi-val">8</span><span class="kpi-lbl">Jembatan Kritis</span></div>
         </div>
@@ -660,20 +660,20 @@
           </div>
           <div>
             <div class="bar-row-head">
-              <span><strong>Kandidat A: Naik via Lt.4 (PERPUS)</strong> — 2 segmen barat (19 dtk)</span>
-              <strong class="mono pill-ok">103 dtk (Hemat 8s!)</strong>
+              <span><strong>Kandidat A: Via Lt.2 (Normalisasi 32 petak)</strong> — 25,6 m datar</span>
+              <strong class="mono pill-ok">90,4 m • 88,0 dtk</strong>
             </div>
-            <div class="bar-track"><div class="bar-fill" style="width:92.8%; background:linear-gradient(90deg,#10b981,#34d399);"></div></div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%; background:linear-gradient(90deg,#10b981,#34d399);"></div></div>
           </div>
           <div>
             <div class="bar-row-head">
-              <span>Kandidat B: Turun via Lt.2 — 3 segmen barat (27 dtk)</span>
-              <span class="mono" style="color:#a9a49a;">111 dtk</span>
+              <span>Kandidat B: Via Lt.4 (PERPUS 22+10 = 32 petak)</span>
+              <span class="mono" style="color:#a9a49a;">90,4 m • 88,0 dtk (Seri)</span>
             </div>
             <div class="bar-track"><div class="bar-fill" style="width:100%; background:rgba(148,163,184,0.45);"></div></div>
           </div>
           <div style="font-size:10.8px; color:#c8c3b8; line-height:1.4;">
-            Lintasan optimal: <span class="mono" style="color:#6ee7b7;">K3-B1 → K3-U1 → TGU(3↑4) → K4-U1 → K4-B1 → K4-B2 → K4-S1 → TGS(4↓3) → K3-S1 → K3-B3</span>
+            Lintasan optimal: <span class="mono" style="color:#6ee7b7;">K3-B1 → K3-U1 → TGU(3↓2) → K2-U1 → K2-B1 → K2-B2 → K2-B3 → K2-S1 → TGS(2↑3) → K3-S1 → K3-B3</span>
           </div>
         </div>
       </div>
@@ -693,7 +693,7 @@
         <h2 class="slide-title">Validasi Komputasi &amp; Kesimpulan Akhir</h2>
 
         <div class="danger-alert">
-          <strong>Skenario S5 (S4 + Tutup Tangga Utara):</strong> Graf pecah menjadi <strong>2 Komponen</strong> (<strong>10 AP</strong>, <strong>12 Bridge</strong>). Empat kelas sayap Utara Lt.3 (<code>R301, R302, R305, R306</code>) <strong>terisolasi total</strong> dari pintu keluar Lt.1 (SPT menyusut jadi <code>4 sisi</code>).
+          <strong>Skenario S5 (S4 + Tutup Tangga Barat TU):</strong> Graf pecah menjadi <strong>2 Komponen</strong> (<strong>10 AP</strong>, <strong>12 Bridge</strong>). Empat kelas sayap Utara Lt.3 (<code>R301, R302, R305, R306</code>) <strong>terisolasi total</strong> dari pintu keluar Lt.1 (SPT menyusut jadi <code>4 sisi</code>).
         </div>
 
         <table class="data-tbl">
@@ -701,10 +701,10 @@
             <tr><th>Skenario</th><th>Manual vs Program</th><th>Galat Δ</th><th>AP / Br</th><th>Status</th></tr>
           </thead>
           <tbody>
-            <tr><td><strong>S1</strong> Normal (<code>PB→R506</code>)</td><td class="mono">62s / 61m</td><td class="mono pill-ok">0,00</td><td class="mono">0 / 0</td><td class="pill-ok">VALID</td></tr>
-            <tr><td><strong>S2</strong> Mati Listrik (<code>PB→R506</code>)</td><td class="mono">118s / 93m</td><td class="mono pill-ok">0,00</td><td class="mono">0 / 0</td><td class="pill-ok">VALID</td></tr>
-            <tr><td><strong>S3</strong> Mati Listrik (<code>PB→PERPUS</code>)</td><td class="mono">96s / 79m</td><td class="mono pill-ok">0,00</td><td class="mono">0 / 0</td><td class="pill-ok">VALID</td></tr>
-            <tr><td><strong>S4</strong> Gangguan Ganda (<code>R302→R303</code>)</td><td class="mono">103s / 112m</td><td class="mono pill-ok">0,00</td><td class="mono">6 / 8</td><td class="pill-ok">VALID</td></tr>
+            <tr><td><strong>S1</strong> Normal (<code>PB→R506</code>)</td><td class="mono">49,6m / 52,0s</td><td class="mono pill-ok">0,00</td><td class="mono">0 / 0</td><td class="pill-ok">VALID</td></tr>
+            <tr><td><strong>S2</strong> Mati Listrik (<code>PB→R506</code>)</td><td class="mono">84,0m / 111,3s</td><td class="mono pill-ok">0,00</td><td class="mono">0 / 0</td><td class="pill-ok">VALID</td></tr>
+            <tr><td><strong>S3</strong> Mati Listrik (<code>PB→PERPUS</code>)</td><td class="mono">70,0m / 89,3s</td><td class="mono pill-ok">0,00</td><td class="mono">0 / 0</td><td class="pill-ok">VALID</td></tr>
+            <tr><td><strong>S4</strong> Gangguan Ganda (<code>R302→R303</code>)</td><td class="mono">90,4m / 88,0s</td><td class="mono pill-ok">0,00</td><td class="mono">6 / 8</td><td class="pill-ok">VALID</td></tr>
             <tr><td><strong>S5</strong> Isolasi Sayap (<code>R302→PB</code>)</td><td class="mono">∞ (4 isolasi)</td><td class="mono pill-ok">0,00</td><td class="mono">10 / 12</td><td class="pill-bad">TERPUTUS</td></tr>
           </tbody>
         </table>
@@ -712,7 +712,7 @@
         <ul class="takeaways">
           <li><strong>Validasi 100% Akurat:</strong> Hitungan manual &amp; program identik (<code>Δ = 0,00</code>), Dijkstra <code>&lt;1 ms</code>, Tarjan linear <code>O(|V|+|E|)</code> (140 operasi).</li>
           <li><strong>Ketahanan vs Risiko:</strong> Gedung tahan gangguan tunggal, namun kombinasi blokir cincin Lt.3 + 1 poros tangga langsung mengisolasi 4 ruang kelas.</li>
-          <li><strong>Implikasi Manajemen:</strong> Koridor <code>K3-B2/K3-T2</code> &amp; <code>Tangga Utara</code> wajib dijaga bebas hambatan secara bersamaan saat pemadaman listrik.</li>
+          <li><strong>Implikasi Manajemen:</strong> Koridor <code>K3-B2/K3-T2</code> &amp; <code>Tangga Barat (TU)</code> wajib dijaga bebas hambatan secara bersamaan saat pemadaman listrik.</li>
         </ul>
       </div>
       <div class="slide-foot">
@@ -840,20 +840,21 @@
         const pushSeg = (code, a, b, time) => corridorSegments.push({ key: edgeKey(a, b), code, a, b, floor: f, time });
         const fW = spec.west[0].id, lW = spec.west[spec.west.length - 1].id;
         const fE = spec.east[0].id, sE = spec.east[1].id, lE = spec.east[spec.east.length - 1].id;
-        pushSeg(`K${fl}-U1`, fW, stairNorthId(f), 8); pushSeg(`K${fl}-U2`, stairNorthId(f), fE, 8);
+        const sT = (c, a, b, tiles) => pushSeg(c, a, b, (Math.round(tiles * 0.8 * 100) / 100) / 1.2);
+        sT(`K${fl}-U1`, fW, stairNorthId(f), f === 0 ? 7.5 : 6.5); sT(`K${fl}-U2`, stairNorthId(f), fE, f === 0 ? 11.5 : 6.5);
         if (f === 0) {
-          pushSeg("K1-B1", "R101", "R102", 8); pushSeg("K1-B2", "R102", PB, 6); pushSeg("K1-B3", PB, "R103", 6); pushSeg("K1-B4", "R103", "R104", 8);
+          sT("K1-B1", "R101", "R102", 13); sT("K1-B2", "R102", PB, 8); sT("K1-B3", PB, "R103", 8); sT("K1-B4", "R103", "R104", 13);
         } else if (f === 3) {
-          pushSeg("K4-B1", PERPUS, "R401", 11); pushSeg("K4-B2", "R401", "R402", 8);
+          sT("K4-B1", PERPUS, "R401", 22); sT("K4-B2", "R401", "R402", 10);
         } else if (f === 4) {
-          pushSeg("K5-B1", "R501", "R502", 6); pushSeg("K5-B2", "R502", "R503", 6); pushSeg("K5-B3", "R503", "R504", 6); pushSeg("K5-B4", "R504", "R505", 6);
+          sT("K5-B1", "R501", "R502", 8); sT("K5-B2", "R502", "R503", 8); sT("K5-B3", "R503", "R504", 8); sT("K5-B4", "R504", "R505", 8);
         } else {
-          pushSeg(`K${fl}-B1`, `R${fl}01`, `R${fl}02`, 8); pushSeg(`K${fl}-B2`, `R${fl}02`, `R${fl}03`, 11); pushSeg(`K${fl}-B3`, `R${fl}03`, `R${fl}04`, 8);
+          sT(`K${fl}-B1`, `R${fl}01`, `R${fl}02`, 10); sT(`K${fl}-B2`, `R${fl}02`, `R${fl}03`, 12); sT(`K${fl}-B3`, `R${fl}03`, `R${fl}04`, 10);
         }
-        pushSeg(`K${fl}-T1`, fE, sE, 8); pushSeg(`K${fl}-T2`, sE, tId, 11); pushSeg(`K${fl}-T3`, tId, lE, 11);
-        pushSeg(`K${fl}-S1`, lW, stairSouthId(f), 8);
-        if (f === 0) { pushSeg("K1-S2", stairSouthId(0), PS, 6); pushSeg("K1-S3", PS, lE, 5); }
-        else pushSeg(`K${fl}-S2`, stairSouthId(f), lE, 8);
+        sT(`K${fl}-T1`, fE, sE, 13); sT(`K${fl}-T2`, sE, tId, 6); sT(`K${fl}-T3`, tId, lE, 13);
+        sT(`K${fl}-S1`, lW, stairSouthId(f), f === 0 ? 7.5 : 6.5);
+        if (f === 0) { sT("K1-S2", stairSouthId(0), PS, 6.5); sT("K1-S3", PS, lE, 5); }
+        else sT(`K${fl}-S2`, stairSouthId(f), lE, 6.5);
       }
       return { nodes, roomsByFloor, allRooms: roomsByFloor.flat(), corridorSegments };
     }
@@ -877,8 +878,8 @@
         addD(s.a, s.b, s.time, "corridor", { key: s.key }); addD(s.b, s.a, s.time, "corridor", { key: s.key }); addU(s.a, s.b, "corridor");
       }
       for (let f = 0; f < NUM_FLOORS; f++) {
-        if (sc.northLiftOn) { addD(stairNorthId(f), liftNorthId(f), 4, "lift-access"); addD(liftNorthId(f), stairNorthId(f), 4, "lift-access"); addU(stairNorthId(f), liftNorthId(f), "lift-access"); }
-        if (sc.southLiftOn) { addD(stairSouthId(f), liftSouthId(f), 4, "lift-access"); addD(liftSouthId(f), stairSouthId(f), 4, "lift-access"); addU(stairSouthId(f), liftSouthId(f), "lift-access"); }
+        if (sc.northLiftOn) { addD(stairNorthId(f), liftNorthId(f), 2.8 / 1.2, "lift-access"); addD(liftNorthId(f), stairNorthId(f), 2.8 / 1.2, "lift-access"); addU(stairNorthId(f), liftNorthId(f), "lift-access"); }
+        if (sc.southLiftOn) { addD(stairSouthId(f), liftSouthId(f), 2.8 / 1.2, "lift-access"); addD(liftSouthId(f), stairSouthId(f), 2.8 / 1.2, "lift-access"); addU(stairSouthId(f), liftSouthId(f), "lift-access"); }
       }
       for (let f = 0; f < NUM_FLOORS - 1; f++) {
         if (sc.northStairOn) { addD(stairNorthId(f), stairNorthId(f + 1), 22, "stair-up", { side: "north" }); addD(stairNorthId(f + 1), stairNorthId(f), 14, "stair-down", { side: "north" }); addU(stairNorthId(f), stairNorthId(f + 1), "stair"); }
@@ -1000,7 +1001,8 @@
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
     scene.add(ground);
     const grid = new THREE.GridHelper(130, 65, 0x2d2c28, 0x171715); grid.position.y = 0.015; scene.add(grid);
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(LAYOUT.width + 2, 0.5, LAYOUT.depth + 2), new THREE.MeshStandardMaterial({ color: 0x1c1c1a, roughness: 0.85, metalness: 0.12 }));
+    const buildingRoot = new THREE.Group(); buildingRoot.rotation.y = Math.PI / 2; scene.add(buildingRoot);
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(LAYOUT.depth + 2, 0.5, LAYOUT.width + 2), new THREE.MeshStandardMaterial({ color: 0x1c1c1a, roughness: 0.85, metalness: 0.12 }));
     plinth.position.set(0, 0.25, 0); plinth.receiveShadow = true; scene.add(plinth);
 
     function makeLabelTex(text, opts = {}) {
@@ -1046,7 +1048,7 @@
     const ringGeo = new THREE.TorusGeometry(0.55, 0.095, 12, 28);
 
     for (let f = 0; f < NUM_FLOORS; f++) {
-      const fg = new THREE.Group(); fg.position.y = floorY(f, 0); scene.add(fg); floorGroups.push(fg);
+      const fg = new THREE.Group(); fg.position.y = floorY(f, 0); buildingRoot.add(fg); floorGroups.push(fg);
       const slab = new THREE.Mesh(new THREE.BoxGeometry(LAYOUT.width, 0.22, LAYOUT.depth), slabMat);
       slab.position.set(0, -0.11, 0); slab.receiveShadow = true; slab.castShadow = true; fg.add(slab);
       const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(LAYOUT.width + 0.06, 0.24, LAYOUT.depth + 0.06)), new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.45 }));
@@ -1105,8 +1107,8 @@
           const lbl = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.8), new THREE.MeshBasicMaterial({ map: makeLabelTex(label, { w: 320, h: 76, bg: "rgba(6,78,59,0.92)", border: "#34d399", font: "800 28px Inter, sans-serif" }), transparent: true, depthWrite: false }));
           lbl.position.set(0, 3.25, 0.4); p.add(lPost, rPost, top, lbl); fg.add(p);
         };
-        addEnt(PB, -Math.PI / 2, "PB • PINTU BARAT");
-        addEnt(PS, 0, "PS • PINTU SELATAN");
+        addEnt(PB, -Math.PI / 2, "PB • PINTU UTAMA (U)");
+        addEnt(PS, 0, "PS • PINTU SAMPING (T)");
       }
 
       for (const seg of model.corridorSegments.filter((s) => s.floor === f)) {
@@ -1152,21 +1154,21 @@
       const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.54, totalH, 2.84)), frameMat); frame.position.copy(shaftBox.position);
       const cabinMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.75, roughness: 0.25, metalness: 0.5 });
       const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.05, 2.25, 2.25), cabinMat); cabin.position.set(LAYOUT.liftX, floorY(side === "north" ? 0 : 2, 0) + 1.15, cz);
-      scene.add(shaftBox, frame, cabin);
+      buildingRoot.add(shaftBox, frame, cabin);
       liftShafts[side] = { shaftBox, frame, shaftMat, frameMat, cabinMat }; liftCabins[side] = cabin;
     }
 
     const overlayGroup = new THREE.Group();
-    scene.add(overlayGroup);
+    buildingRoot.add(overlayGroup);
 
     /* ===================== 3. SLIDE-LINKED 3D CONFIGURATIONS ===================== */
     const SLIDE_3D = {
       0: { label: "HERO 3D • DENAH CINCIN 5 LANTAI", mode: "stress", k: 0.28, cam: [40, 29, 44], northLiftOn: true, southLiftOn: true, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: "R506" },
       1: { label: "X-RAY GRAF 3D • 62 SIMPUL & 78 SISI", mode: "graph", k: 0.92, cam: [45, 34, 48], northLiftOn: true, southLiftOn: true, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: "R506" },
-      s1: { label: "S1 NORMAL • PB → R506 (62 DTK)", mode: "stress", k: 0.95, cam: [-44, 34, 48], northLiftOn: true, southLiftOn: true, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: "R506" },
-      s2: { label: "S2 MATI LISTRIK • PB → R506 (118 DTK)", mode: "stress", k: 0.95, cam: [-44, 34, 48], northLiftOn: false, southLiftOn: false, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: "R506", showBaseline: true },
-      s3: { label: "S3 MATI LISTRIK • PB → PERPUS (96 DTK)", mode: "stress", k: 0.95, cam: [-45, 34, 44], northLiftOn: false, southLiftOn: false, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: PERPUS, showBaseline: true },
-      3: { label: "S4 GANGGUAN GANDA • MEMUTAR VIA PERPUS LT.4 (103 DTK)", mode: "stress", k: 0.95, cam: [-46, 35, 38], northLiftOn: false, southLiftOn: false, northStairOn: true, southStairOn: true, blocked: [edgeKey("R302", "R303"), edgeKey("R306", toiletId(2))], originId: "R302", targetId: "R303", showBaseline: true },
+      s1: { label: "S1 NORMAL • PB → R506 (49,6 M • 52,0 DTK)", mode: "stress", k: 0.95, cam: [-44, 34, 48], northLiftOn: true, southLiftOn: true, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: "R506" },
+      s2: { label: "S2 MATI LISTRIK • PB → R506 (84,0 M • 111,3 DTK)", mode: "stress", k: 0.95, cam: [-44, 34, 48], northLiftOn: false, southLiftOn: false, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: "R506", showBaseline: true },
+      s3: { label: "S3 MATI LISTRIK • PB → PERPUS (70,0 M • 89,3 DTK)", mode: "stress", k: 0.95, cam: [-45, 34, 44], northLiftOn: false, southLiftOn: false, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: PERPUS, showBaseline: true },
+      3: { label: "S4 GANGGUAN GANDA • MEMUTAR VIA LT.2 (90,4 M • 88,0 DTK)", mode: "stress", k: 0.95, cam: [-46, 35, 38], northLiftOn: false, southLiftOn: false, northStairOn: true, southStairOn: true, blocked: [edgeKey("R302", "R303"), edgeKey("R306", toiletId(2))], originId: "R302", targetId: "R303", showBaseline: true },
       4: { label: "S5 ISOLASI TARJAN • 4 KELAS LT.3 TERPUTUS", mode: "stress", k: 0.95, cam: [-40, 35, -46], northLiftOn: false, southLiftOn: false, northStairOn: false, southStairOn: true, blocked: [edgeKey("R302", "R303"), edgeKey("R306", toiletId(2))], originId: "R302", targetId: PB },
     };
 

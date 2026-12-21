@@ -26,6 +26,7 @@ const state = {
   originId: ENTRANCE_WEST_ID,
   targetId: "R506",
   roomPickTarget: "origin",
+  metric: "time",           // "time" | "distance" — Optimasi Bobot Dijkstra
 
   showCorridorLabels: true,
   showVulnerability: true,
@@ -78,6 +79,80 @@ function roomRealNameNote(node) {
   return `<br/><span style="color:#cbd5e1">Nama ruang: ${node.realName}</span>`;
 }
 
+// --- Comma decimal formatting (Indonesian locale) ---
+function fmtNum(value, minDigits = 1, maxDigits = 2) {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return Number(value).toLocaleString("id-ID", {
+    minimumFractionDigits: minDigits,
+    maximumFractionDigits: maxDigits,
+  });
+}
+
+function fmtMeters(value, minDigits = 1) {
+  return `${fmtNum(value, minDigits, 2)} m`;
+}
+
+function fmtTiles(value) {
+  const digits = Number.isInteger(value) ? 0 : 1;
+  return `${fmtNum(value, digits, 2)} petak`;
+}
+
+function fmtSeconds(value, minDigits = 1) {
+  return `${fmtNum(value, minDigits, 2)} dtk`;
+}
+
+function formatCommaRange(range) {
+  return String(range).replace(/\./g, ",");
+}
+
+/**
+ * Route-guide / hover metric parts for one horizontal corridor or vertical
+ * stair/lift step:
+ *  - distanceM always in metres
+ *  - tiles in petak only for horizontal steps (tiles > 0)
+ *  - timeS in seconds
+ *  - subtle ~est tag when isEstimated
+ *  - measured range (e.g. 2-5 petak (1,6-4,0 m)) when rangeTiles exists
+ */
+function formatStepMetricParts(step) {
+  const parts = [];
+  if (Number.isFinite(step.distanceM)) parts.push({ text: fmtMeters(step.distanceM) });
+  if (step.tiles > 0) parts.push({ text: fmtTiles(step.tiles) });
+  if (Number.isFinite(step.timeS)) parts.push({ text: fmtSeconds(step.timeS) });
+  if (step.isEstimated) parts.push({ text: "~est", cls: "est-tag" });
+  if (step.rangeTiles) {
+    const rTiles = formatCommaRange(step.rangeTiles);
+    const rDist = step.rangeDistM ? ` (${formatCommaRange(step.rangeDistM)} m)` : "";
+    parts.push({ text: `<br/>Rentang ukur: ${rTiles} petak${rDist}`, raw: true });
+  }
+  return parts;
+}
+
+function formatStepMetricsPlain(step) {
+  return formatStepMetricParts(step)
+    .map((p) => p.text.replace(/<br\/>/g, ""))
+    .join(" · ");
+}
+
+function formatStepMetricsHtml(step) {
+  const parts = formatStepMetricParts(step);
+  return parts
+    .map((p, idx) => {
+      const content = p.cls ? `<span class="${p.cls}">${p.text}</span>` : p.text;
+      if (p.raw) return content;
+      return idx === 0 ? content : ` · ${content}`;
+    })
+    .join("");
+}
+
+function signedSeconds(value) {
+  return `${value >= 0 ? "+" : ""}${fmtSeconds(value)}`;
+}
+
+function signedMeters(value) {
+  return `${value >= 0 ? "+" : ""}${fmtMeters(value)}`;
+}
+
 function populateRoomDropdowns() {
   const originSel = $("select-origin");
   const targetSel = $("select-target");
@@ -85,8 +160,8 @@ function populateRoomDropdowns() {
   const addEntrances = (sel, selectedId) => {
     const grp = document.createElement("optgroup");
     grp.label = "Pintu Masuk (Khusus Lt.1)";
-    grp.appendChild(new Option("PB — Pintu Masuk Barat", ENTRANCE_WEST_ID, false, selectedId === ENTRANCE_WEST_ID));
-    grp.appendChild(new Option("PS — Pintu Masuk Selatan", ENTRANCE_SOUTH_ID, false, selectedId === ENTRANCE_SOUTH_ID));
+    grp.appendChild(new Option("PB — Pintu Utama (Utara)", ENTRANCE_WEST_ID, false, selectedId === ENTRANCE_WEST_ID));
+    grp.appendChild(new Option("PS — Pintu Samping (Timur)", ENTRANCE_SOUTH_ID, false, selectedId === ENTRANCE_SOUTH_ID));
     sel.appendChild(grp);
   };
 
@@ -149,11 +224,20 @@ const scene3D = new BuildingScene3D($("canvas-container"), model, {
     const node = data.id ? model.nodes.get(data.id) : null;
     let html = `<strong>${formatRoomTooltipTitle(node, data.label)}</strong>`;
     html += roomRealNameNote(node);
-    if (data.kind === "corridor" && state.appMode === "stress") {
-      const isBlocked = state.blockedCorridors.has(data.key);
-      html += `<br/><span style="color:${isBlocked ? "#fca5a5" : "#7dd3fc"}">${
-        isBlocked ? "Status: DIBLOKIR (Klik untuk buka)" : "Klik untuk blokir koridor ini"
-      }</span>`;
+    if (data.kind === "corridor") {
+      const seg = model.corridorByKey.get(data.key);
+      if (seg) {
+        html += `<br/><span style="color:#6ee7b7">${seg.code} &bull; ${seg.streetName}</span>`;
+        html += `<br/><span style="color:#bae6fd">${formatStepMetricsHtml(seg)}</span>`;
+      }
+      if (state.appMode === "stress") {
+        const isBlocked = state.blockedCorridors.has(data.key);
+        html += `<br/><span style="color:${isBlocked ? "#fca5a5" : "#7dd3fc"}">${
+          isBlocked ? "Status: DIBLOKIR (Klik untuk buka)" : "Klik untuk blokir koridor ini"
+        }</span>`;
+      } else if (state.appMode === "graph" && seg) {
+        html += `<br/><span style="color:#7dd3fc">Sisi Koridor ${seg.code}</span>`;
+      }
     } else if (data.kind === "room" && state.appMode === "stress") {
       html += `<br/><span style="color:#cbd5e1">Klik untuk set sebagai <strong>${
         state.roomPickTarget === "origin" ? "Asal" : "Tujuan"
@@ -161,11 +245,6 @@ const scene3D = new BuildingScene3D($("canvas-container"), model, {
     } else if (data.kind === "room" && state.appMode === "graph") {
       const role = node?.isLibrary ? "Simpul Perpustakaan (Lt.4)" : node?.type === "entrance" ? "Simpul Pintu Masuk (Lt.1)" : "Simpul Ruang Kelas";
       html += `<br/><span style="color:#7dd3fc">${role} &bull; ID Simpul: ${node?.shortLabel || data.id}</span>`;
-    } else if (data.kind === "corridor" && state.appMode === "graph") {
-      const seg = model.corridorByKey.get(data.key);
-      if (seg) {
-        html += `<br/><span style="color:#6ee7b7">Sisi Koridor ${seg.code} &bull; Bobot: ${seg.time} dtk / ${seg.dist} m</span>`;
-      }
     }
     tooltipEl.innerHTML = html;
     tooltipEl.style.left = `${x}px`;
@@ -193,8 +272,8 @@ function applyPreset(presetName) {
     state.originId = ENTRANCE_WEST_ID;
     state.targetId = "R506";
   } else if (presetName === "detour") {
-    // Double disruption on Ring Lantai 3: block West mid corridor (R302-R303) & East mid corridor (R306-T3)
-    // Forces R302 -> R303 to go via Tangga Utara -> turun ke Lt.2 -> lintas Lt.2 -> naik Tangga Selatan!
+    // Double disruption on Ring Lantai 3: block West corridor (R302-R303) & South toilet corridor (R306-T3)
+    // Forces R302 -> R303 to go via Tangga Barat -> turun ke Lt.2 -> lintas Lt.2 -> naik Tangga Timur!
     state.northLiftOn = false;
     state.southLiftOn = false;
     state.northStairOn = true;
@@ -204,7 +283,7 @@ function applyPreset(presetName) {
     state.originId = "R302";
     state.targetId = "R303";
   } else if (presetName === "isolated") {
-    // Blackout + Close Tangga Utara + Block Lt.3 ring West & East -> Entire North Wing of Lt.3 (R301, R302, R305, R306) isolated!
+    // Blackout + Close Tangga Barat (TU) + Block Lt.3 West & South corridors -> Lt.3 rooms cut off from entrances!
     state.northLiftOn = false;
     state.southLiftOn = false;
     state.northStairOn = false;
@@ -247,6 +326,12 @@ function syncControlsUI() {
   $("select-origin").value = state.originId;
   $("select-target").value = state.targetId;
 
+  document.querySelectorAll(".metric-btn").forEach((btn) => {
+    const active = btn.dataset.metric === state.metric;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+
   $("btn-exploded").setAttribute("aria-pressed", String(state.explodedView));
 
   document.querySelectorAll(".floor-pill").forEach((btn) => {
@@ -256,7 +341,8 @@ function syncControlsUI() {
 }
 
 function updateStressAnalytics(analysis) {
-  const { activePath, normalPath, detourTimeRatio, resilience } = analysis;
+  const { activePath, normalPath, detourTimeRatio, detourDistRatio, resilience } = analysis;
+  const activeMetric = state.metric === "distance" ? "distance" : "time";
   const apCount = resilience.articulationPoints.size;
   const bridgeCount = resilience.bridges.size;
   const isoCount = resilience.isolatedRooms.size;
@@ -280,8 +366,8 @@ function updateStressAnalytics(analysis) {
     titleEl.textContent = "GEDUNG AMAN (2-CONNECTED)";
     descEl.textContent =
       !state.northLiftOn && !state.southLiftOn
-        ? "Lift mati, namun koridor cincin + Tangga Utara & Selatan tetap bebas titik rawan tunggal."
-        : "Koridor cincin + 2 core Utara–Selatan menjaga redundansi penuh.";
+        ? "Lift mati, namun koridor cincin + Tangga Barat & Timur tetap bebas titik rawan tunggal."
+        : "Koridor cincin + 2 core Barat–Timur menjaga redundansi penuh.";
   }
 
   const origNode = model.nodes.get(state.originId);
@@ -295,25 +381,41 @@ function updateStressAnalytics(analysis) {
   const detourBadge = $("detour-badge");
   detourBadge.classList.remove("neutral", "warning", "critical");
 
+  $("metric-active-metric").textContent =
+    activeMetric === "distance" ? "Bobot aktif: Jarak Terpendek" : "Bobot aktif: Waktu Tercepat";
+
   if (!activePath.reachable) {
     $("metric-active-time").textContent = "TERPUTUS";
     $("metric-active-dist").textContent = "Tidak ada jalur";
+    $("metric-active-tiles").textContent = "—";
     detourBadge.textContent = "∞ TERISOLASI";
     detourBadge.classList.add("critical");
+    $("metric-compare-detail").textContent = "Tidak ada rute aktif untuk dibandingkan dengan kondisi normal.";
   } else {
-    $("metric-active-time").textContent = `${activePath.totalTime} dtk`;
-    $("metric-active-dist").textContent = `${activePath.totalDist} m`;
-    if (detourTimeRatio !== null && detourTimeRatio > 1.05) {
-      detourBadge.textContent = `${detourTimeRatio.toFixed(1)}× Lebih Lama`;
-      detourBadge.classList.add(detourTimeRatio >= 3 ? "critical" : "warning");
+    $("metric-active-time").textContent = fmtSeconds(activePath.totalTimeS);
+    $("metric-active-dist").textContent = fmtMeters(activePath.totalDistanceM);
+    $("metric-active-tiles").textContent = fmtTiles(activePath.totalTiles);
+
+    const activeRatio = activeMetric === "distance" ? detourDistRatio : detourTimeRatio;
+    if (activeRatio !== null && activeRatio > 1.05) {
+      detourBadge.textContent = `${fmtNum(activeRatio, 1, 2)}× Lebih ${activeMetric === "distance" ? "Jauh" : "Lama"}`;
+      detourBadge.classList.add(activeRatio >= 3 ? "critical" : "warning");
     } else {
-      detourBadge.textContent = "1.0× Optimal";
+      detourBadge.textContent = `${fmtNum(activeRatio ?? 1, 1, 2)}× Optimal`;
       detourBadge.classList.add("neutral");
     }
+
+    const deltaTime = activePath.totalTimeS - normalPath.totalTimeS;
+    const deltaDist = activePath.totalDistanceM - normalPath.totalDistanceM;
+    const timeRatioTxt = detourTimeRatio !== null ? `${fmtNum(detourTimeRatio, 2, 2)}×` : "—";
+    const distRatioTxt = detourDistRatio !== null ? `${fmtNum(detourDistRatio, 2, 2)}×` : "—";
+    $("metric-compare-detail").textContent =
+      `Vs Normal — Waktu: ${signedSeconds(deltaTime)} (${timeRatioTxt}) · Jarak: ${signedMeters(deltaDist)} (${distRatioTxt})`;
   }
 
-  $("metric-normal-time").textContent = `${normalPath.totalTime} dtk`;
-  $("metric-normal-dist").textContent = `${normalPath.totalDist} m`;
+  $("metric-normal-time").textContent = fmtSeconds(normalPath.totalTimeS);
+  $("metric-normal-dist").textContent = fmtMeters(normalPath.totalDistanceM);
+  $("metric-normal-tiles").textContent = fmtTiles(normalPath.totalTiles);
 
   const stepsEl = $("route-steps-list");
   const streetsEl = $("route-streets-list");
@@ -358,7 +460,7 @@ function updateStressAnalytics(analysis) {
       if (st.kind === "stair-up" || st.kind === "stair-down") chip.classList.add("stair");
       else if (st.kind === "lift-ride" || st.kind === "lift-access") chip.classList.add("lift");
       chip.textContent = st.code || `${st.from}-${st.to}`;
-      chip.title = `${st.streetName} (${st.time} dtk, ${st.dist} m)`;
+      chip.title = `${st.streetName} (${formatStepMetricsPlain(st)})`;
       streetsEl.appendChild(chip);
 
       if (idx < activePath.steps.length - 1) {
@@ -373,7 +475,7 @@ function updateStressAnalytics(analysis) {
       const fromShort = model.nodes.get(st.from)?.shortLabel || st.from;
       const toShort = model.nodes.get(st.to)?.shortLabel || st.to;
       const li = document.createElement("li");
-      li.innerHTML = `<span class="guide-code mono">${st.code}</span> <span class="guide-desc">${st.streetName} <em>(${fromShort}→${toShort})</em></span> <span class="guide-time mono">${st.time}s</span>`;
+      li.innerHTML = `<span class="guide-code mono">${st.code || `${st.from}-${st.to}`}</span> <span class="guide-desc">${st.streetName} <em>(${fromShort}→${toShort})</em></span> <span class="guide-metrics mono">${formatStepMetricsHtml(st)}</span>`;
       guideEl.appendChild(li);
     });
   }
@@ -392,7 +494,7 @@ function updateStressAnalytics(analysis) {
     const extra = apCount > 10 ? ` (+${apCount - 10} lainnya)` : "";
     vulnEl.innerHTML = `<strong style="color:#fed7aa">Titik Rawan Putus (AP):</strong> ${apSample}${extra}. Jika satu titik lagi terhalang, sebagian kelas langsung terisolasi.`;
   } else {
-    vulnEl.innerHTML = `<strong>Observasi Denah Cincin:</strong> Karena setiap lantai berbentuk lintasan melingkar + 2 tangga (Utara &amp; Selatan), memblokir 1 lorong saja masih bisa memutar di lantai yang sama. Blokir 2 sisi (Preset 3) untuk memaksa jalur memutar lintas lantai!`;
+    vulnEl.innerHTML = `<strong>Observasi Denah Cincin:</strong> Karena setiap lantai berbentuk lintasan melingkar + 2 tangga (Barat &amp; Timur), memblokir 1 lorong saja masih bisa memutar di lantai yang sama. Blokir 2 sisi (Preset 3) untuk memaksa jalur memutar lintas lantai!`;
   }
 }
 
@@ -445,7 +547,8 @@ function updateGraphModelAnalytics(analysis) {
     <li><span>Akses Lobi Lift (AL)</span><span>${gs.edgeKinds.liftAccess} sisi</span></li>
     <li><span>Ruas Tangga Vertikal</span><span>${gs.edgeKinds.stair} ruas (${gs.stairArcCount} arah)</span></li>
     <li><span>Lintasan Lift Multi-Lantai</span><span>${gs.liftArcCount} busur</span></li>
-    <li><span>Derajat Simpul (min / rata / maks)</span><span>${gs.minDegree} / ${gs.avgDegree.toFixed(2)} / ${gs.maxDegree}</span></li>
+    <li><span>Derajat Simpul (min / rata / maks)</span><span>${gs.minDegree} / ${fmtNum(gs.avgDegree, 2, 2)} / ${gs.maxDegree}</span></li>
+    <li><span>Handshaking Lemma Σdeg = 2|E|</span><span>${2 * gs.undirectedEdgeCount} = 2×${gs.undirectedEdgeCount}</span></li>
   `;
 }
 
@@ -502,6 +605,13 @@ document.querySelectorAll(".floor-pill").forEach((btn) => {
 
 document.querySelectorAll(".preset-btn").forEach((btn) => {
   btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+});
+
+document.querySelectorAll(".metric-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.metric = btn.dataset.metric === "distance" ? "distance" : "time";
+    refreshAll();
+  });
 });
 
 $("toggle-north-lift").addEventListener("change", (e) => {

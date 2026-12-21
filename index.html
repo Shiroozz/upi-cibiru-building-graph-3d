@@ -93,43 +93,43 @@
         <div class="preset-grid">
           <button class="preset-btn active" data-preset="normal">
             <strong>1. Mode Normal (Lift + Tangga Aktif)</strong>
-            <span>Rute Pintu Barat (Lt.1) → R506 (Lt.5) via Lift Utara</span>
+            <span>Rute PB (Utara) → R506 (Lt.5) via Lift Barat (LU)</span>
           </button>
           <button class="preset-btn" data-preset="blackout">
             <strong>2. Mati Listrik / Darurat</strong>
-            <span>Lift Utara &amp; Selatan mati — wajib naik tangga</span>
+            <span>Lift Barat (LU) &amp; Timur (LS) mati — wajib naik tangga</span>
           </button>
           <button class="preset-btn" data-preset="detour">
             <strong>3. Gangguan Ganda (Memutar Lintas Lantai)</strong>
-            <span>Mati listrik + Blokir koridor kiri &amp; kanan Lt.3</span>
+            <span>Mati listrik + Blokir koridor Barat &amp; Timur Lt.3</span>
           </button>
           <button class="preset-btn danger" data-preset="isolated">
             <strong>4. Gangguan Ganda (Sayap Terisolasi)</strong>
-            <span>Mati listrik + Tutup Tangga Utara + Blokir Lt.3</span>
+            <span>Mati listrik + Tutup Tangga Barat (TU) + Blokir Lt.3</span>
           </button>
         </div>
       </section>
 
       <section class="panel-section">
-        <div class="section-title">Akses Vertikal (Core Utara &amp; Selatan)</div>
+        <div class="section-title">Akses Vertikal (Core Barat &amp; Timur)</div>
         <div class="toggle-grid">
           <label class="switch-card">
-            <span>Lift Utara</span>
+            <span>Lift Barat (LU)</span>
             <input type="checkbox" id="toggle-north-lift" checked />
             <span class="pill" aria-hidden="true"></span>
           </label>
           <label class="switch-card">
-            <span>Lift Selatan</span>
+            <span>Lift Timur (LS)</span>
             <input type="checkbox" id="toggle-south-lift" checked />
             <span class="pill" aria-hidden="true"></span>
           </label>
           <label class="switch-card">
-            <span>Tangga Utara</span>
+            <span>Tangga Barat (TU)</span>
             <input type="checkbox" id="toggle-north-stair" checked />
             <span class="pill" aria-hidden="true"></span>
           </label>
           <label class="switch-card">
-            <span>Tangga Selatan</span>
+            <span>Tangga Timur (TS)</span>
             <input type="checkbox" id="toggle-south-stair" checked />
             <span class="pill" aria-hidden="true"></span>
           </label>
@@ -149,6 +149,15 @@
 
       <section class="panel-section">
         <div class="section-title">Jalur Terpendek (Dijkstra)</div>
+
+        <div class="metric-toggle">
+          <div class="metric-toggle-label">Optimasi Bobot Dijkstra</div>
+          <div class="segmented metric-segmented" role="group" aria-label="Optimasi Bobot Dijkstra">
+            <button class="seg-btn metric-btn active" data-metric="time" aria-pressed="true">Waktu Tercepat (dtk)</button>
+            <button class="seg-btn metric-btn" data-metric="distance" aria-pressed="false">Jarak Terpendek (m)</button>
+          </div>
+        </div>
+
         <div class="route-select-grid">
           <div class="field">
             <label for="select-origin">Asal (Hijau)</label>
@@ -216,7 +225,7 @@
           </label>
           <label class="check-row">
             <input type="checkbox" id="chk-graph-stairs" checked />
-            <span>Sisi Tangga Vertikal (Utara &amp; Selatan)</span>
+            <span>Sisi Tangga Vertikal (Barat &amp; Timur)</span>
           </label>
           <label class="check-row">
             <input type="checkbox" id="chk-graph-lifts" checked />
@@ -232,12 +241,13 @@
       <section class="panel-section">
         <div class="section-title">Konvensi Simbol &amp; Nama Jalan</div>
         <ul class="weight-list mono">
-          <li><span>K{f}-U1/U2</span><span>Koridor Utara Lt.f</span></li>
-          <li><span>K{f}-B1..B4</span><span>Koridor Barat Lt.f</span></li>
-          <li><span>K{f}-T1..T3</span><span>Koridor Timur Lt.f</span></li>
-          <li><span>K{f}-S1..S3</span><span>Koridor Selatan Lt.f</span></li>
-          <li><span>TGU / TGS</span><span>Tangga Utara / Selatan</span></li>
-          <li><span>LFU / LFS</span><span>Lift Utara / Selatan</span></li>
+          <li><span>K{f}-U1/U2</span><span>Koridor Barat Lt.f</span></li>
+          <li><span>K{f}-B1..B4</span><span>Koridor Utara Lt.f</span></li>
+          <li><span>K{f}-T1..T3</span><span>Koridor Selatan Lt.f</span></li>
+          <li><span>K{f}-S1..S3</span><span>Koridor Timur Lt.f</span></li>
+          <li><span>AL{f}-U / AL{f}-S</span><span>Akses Lobi Lift Barat / Timur</span></li>
+          <li><span>TGU / TGS</span><span>Tangga Barat / Timur</span></li>
+          <li><span>LFU / LFS</span><span>Lift Barat / Timur</span></li>
         </ul>
       </section>
     </div>
@@ -246,7 +256,9 @@
     <section class="panel-section">
       <div class="section-title">Referensi Lapangan</div>
       <p class="hint-text" style="margin-bottom:0">
-        Skala referensi lapangan: 1 petak = 0,8 m (Denah Evakuasi Gedung Perkuliahan B, Lt.1–2) · Orientasi: poster diputar 90° searah jarum jam (B = sayap pintu utama PB, U = TU/LU).
+        Jarak lapangan: 1 petak = 0,8 m (Denah Evakuasi Gedung Perkuliahan B, Lt.1-2; Lt.3-5 proporsional estimasi).<br/><br/>
+        Waktu = estimasi kecepatan jalan kaki normal 1,2 m/dtk + asumsi vertikal (Tangga naik 22 dtk / turun 14 dtk / 14 m; Lift tunggu 12 dtk + 3 dtk/lt).<br/><br/>
+        Orientasi: Pintu Utama PB menghadap Utara (U), Toilet di Selatan (S), core Barat (TU/LU) &amp; Timur (TS/LS).
       </p>
     </section>
   </aside>
@@ -259,7 +271,7 @@
         <div class="status-dot" aria-hidden="true"></div>
         <div>
           <div id="status-title" class="status-title">GEDUNG AMAN (2-CONNECTED)</div>
-          <div id="status-desc" class="status-desc">Koridor cincin + 2 core Utara–Selatan menjaga konektivitas penuh.</div>
+          <div id="status-desc" class="status-desc">Koridor cincin + 2 core Barat–Timur menjaga konektivitas penuh.</div>
         </div>
       </div>
 
@@ -267,22 +279,38 @@
         <div class="section-title">Perbandingan Rute (Aktif vs Normal)</div>
         <div class="route-summary-card">
           <div class="route-header">
-            <span id="route-pair-label" class="mono">IN-BARAT → R506</span>
-            <span id="detour-badge" class="detour-badge neutral">1.0× Optimal</span>
+            <span id="route-pair-label" class="mono">PB → R506</span>
+            <span id="detour-badge" class="detour-badge neutral">1,0× Optimal</span>
+          </div>
+
+          <div class="metric-hero">
+            <div class="metric-box metric-box-hero">
+              <span class="metric-label">Jarak Total</span>
+              <strong id="metric-active-dist" class="mono">0,0 m</strong>
+              <small id="metric-active-tiles" class="mono">0 petak</small>
+            </div>
+            <div class="metric-box metric-box-hero">
+              <span class="metric-label">Estimasi Waktu</span>
+              <strong id="metric-active-time" class="mono">0,0 dtk</strong>
+              <small id="metric-active-metric" class="mono">Bobot aktif: Waktu</small>
+            </div>
           </div>
 
           <div class="metric-compare">
-            <div class="metric-box">
-              <span class="metric-label">Waktu Aktif</span>
-              <strong id="metric-active-time" class="mono">0 dtk</strong>
-              <small id="metric-active-dist" class="mono">0 m</small>
+            <div class="metric-box muted">
+              <span class="metric-label">Normal — Jarak</span>
+              <strong id="metric-normal-dist" class="mono">0,0 m</strong>
+              <small id="metric-normal-tiles" class="mono">0 petak</small>
             </div>
             <div class="metric-box muted">
-              <span class="metric-label">Waktu Normal</span>
-              <strong id="metric-normal-time" class="mono">0 dtk</strong>
-              <small id="metric-normal-dist" class="mono">0 m</small>
+              <span class="metric-label">Normal — Waktu</span>
+              <strong id="metric-normal-time" class="mono">0,0 dtk</strong>
+              <small class="mono">pembanding</small>
             </div>
           </div>
+
+          <div id="metric-compare-detail" class="metric-compare-detail mono"></div>
+          <p class="metric-note">Jarak horizontal dalam petak (1 petak = 0,8 m); jarak vertikal poros tangga/lift dalam meter.</p>
 
           <div class="route-block-label">Lintasan Simpul (Ruang / Pintu / Core):</div>
           <div id="route-steps-list" class="route-steps"></div>
@@ -322,10 +350,16 @@
         <div class="section-title">Bobot Realistis &amp; Struktur Denah</div>
         <ul class="weight-list mono">
           <li><span>Lt.1–3 / Lt.4 / Lt.5</span><span>7 Kls / Perpus+5 / 8 Kls</span></li>
-          <li><span>Pintu Masuk Lt.1</span><span>PB (Barat) + PS (Selatan)</span></li>
-          <li><span>Naik / Turun Tangga</span><span>22 dtk / 14 dtk</span></li>
+          <li><span>Pintu Masuk Lt.1</span><span>Pintu Utama PB (Utara) + Pintu Samping PS (Timur)</span></li>
+          <li><span>Kecepatan jalan kaki</span><span>1,2 m/dtk</span></li>
+          <li><span>Naik / Turun Tangga</span><span>22 dtk / 14 dtk / 14 m</span></li>
           <li><span>Lift (tunggu + jalan)</span><span>12 dtk + 3 dtk/lt</span></li>
         </ul>
+        <p class="hint-text" style="margin:8px 0 0">
+          Jarak lapangan: 1 petak = 0,8 m (Denah Evakuasi Gedung Perkuliahan B, Lt.1-2; Lt.3-5 proporsional estimasi).<br/><br/>
+          Waktu = estimasi kecepatan jalan kaki normal 1,2 m/dtk + asumsi vertikal (Tangga naik 22 dtk / turun 14 dtk / 14 m; Lift tunggu 12 dtk + 3 dtk/lt).<br/><br/>
+          Orientasi: Pintu Utama PB menghadap Utara (U), Toilet di Selatan (S), core Barat (TU/LU) &amp; Timur (TS/LS).
+        </p>
       </section>
     </div>
 
@@ -351,7 +385,7 @@
             <span class="stat-lbl">Sisi Fisik |E|</span>
           </div>
           <div class="stat-card">
-            <span class="stat-val mono" id="gm-arcs">210</span>
+            <span class="stat-val mono" id="gm-arcs">180</span>
             <span class="stat-lbl">Busur Berarah |A|</span>
           </div>
           <div class="stat-card">
@@ -375,7 +409,8 @@
         <div class="section-title">Keterkaitan Algoritma &amp; Aplikasi Pohon</div>
         <div class="proof-box">
           <strong>1. Dijkstra → Shortest Path Tree (SPT):</strong> Dari 1 titik asal, Dijkstra membentuk <em>pohon merentang jalur terpendek</em> berisi <code>|V|−1</code> sisi tanpa siklus untuk mobilisasi tercepat.<br/><br/>
-          <strong>2. Tarjan (DFS Tree):</strong> Menelusuri <em>DFS Spanning Tree</em> untuk mendeteksi <strong>Titik Rawan (AP)</strong> &amp; <strong>Jembatan Kritis (Bridge)</strong> ketika koridor atau core vertikal terganggu.
+          <strong>2. Tarjan (DFS Tree):</strong> Menelusuri <em>DFS Spanning Tree</em> untuk mendeteksi <strong>Titik Rawan (AP)</strong> &amp; <strong>Jembatan Kritis (Bridge)</strong> ketika koridor atau core vertikal terganggu.<br/><br/>
+          <strong>3. Handshaking Lemma:</strong> Jumlah derajat seluruh simpul <code>Σdeg(v) = 2|E|</code>. Pada graf normal <code>|E| = 78</code> sehingga <code>Σdeg = 156</code> dan rata-rata derajat <code>2|E|/|V| = 156/62 ≈ 2,52</code>.
         </div>
       </section>
     </div>
@@ -389,7 +424,7 @@
       <span class="legend-chip"><i class="sw sw-path"></i>Jalur Terpendek</span>
       <span class="legend-chip"><i class="sw sw-ap"></i>Titik Rawan / Jembatan</span>
       <span class="legend-chip"><i class="sw sw-block"></i>Blokir / Terisolasi</span>
-      <span class="legend-chip"><i class="sw sw-toilet"></i>Toilet (Timur)</span>
+      <span class="legend-chip"><i class="sw sw-toilet"></i>Toilet (Selatan)</span>
     </div>
     <div id="legend-graph" class="legend-items hidden">
       <span class="legend-chip"><i class="sw sw-n-room"></i>Simpul Kelas</span>

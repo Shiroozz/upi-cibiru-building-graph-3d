@@ -2,15 +2,15 @@
  * Graph Theory & Mobilization Routing Engine — Exact 5-Floor Architectural Model (from LANTAI 1.pdf)
  *
  * Focus: Pemodelan Graf Jalur Mobilisasi Gedung Baru 5 Lantai (UPI Cibiru)
- *  - North Core (-Z center): Tangga Utara (TU) + Lift Utara (LU)
- *  - South Core (+Z center): Tangga Selatan (TS) + Lift Selatan (LS)
- *  - East Wing (+X, all 5 floors): 2 Upper Classrooms + TOILET block (T1–T5) + 1 Lower Classroom
- *  - West Wing (-X, varies per floor matching Pages 1–5 of LANTAI 1.pdf):
- *      • Lantai 1: 4 Classrooms (R101–R104) + Pintu Masuk Barat (PB) + Pintu Masuk Selatan (PS)
- *      • Lantai 2: 4 Classrooms (R201–R204)
- *      • Lantai 3: 4 Classrooms (R301–R304)
- *      • Lantai 4: PERPUSTAKAAN (besar, sayap barat utara-tengah) + 2 Classrooms (R401–R402) + 3 Timur (R403–R405)
- *      • Lantai 5: 5 Classrooms Barat (R501–R505, termasuk ruang tengah) + 3 Timur (R506–R508)
+ *
+ * Compass orientation: Pintu Utama (PB) menghadap UTARA. Relative to the
+ * original poster axes, the building is rotated +90° CW around +Y:
+ *   - legacy -X (PB / main-entrance wing) -> UTARA (U)
+ *   - legacy +X (T1–T5 toilet wing)      -> SELATAN (S)
+ *   - legacy -Z (TU / LU core)           -> BARAT (B)
+ *   - legacy +Z (TS / LS + PS)           -> TIMUR (T)
+ * Internal IDs and edge codes (U/B/T/S) are preserved for compatibility with
+ * the 3D scene; only human-readable labels/street names use the real compass.
  *
  * Total: 62 Vertices |V| (34 Classrooms + 1 Perpustakaan + 5 Toilets + 10 Stair Landings + 10 Lift Lobbies + 2 Entrances)
  * Every vertex (ruang/simpul) and every edge (koridor/tangga/lift) has a unique graph symbol ("Nama Jalan").
@@ -19,45 +19,90 @@
 export const NUM_FLOORS = 5;
 
 /**
- * Field measurements transcribed from Syafiq's photos of the official
- * UPI Cibiru Gedung Perkuliahan B evacuation map (1 petak = 0.8 m).
- * Poster orientation rotated 90° CW to match this model:
- * poster bottom = West wing, poster top = East wing,
- * poster left = North (TU/LU), poster right = South (TS/LS).
- * All `*Tiles` values are tile counts; metre equivalents are noted in the comments.
+ * Real-world scale. 1 petak (tile) on the official UPI Cibiru Gedung
+ * Perkuliahan B evacuation map measures 0.8 m; normal walking speed is
+ * 1.2 m/s. These two measurements are the source of truth for every
+ * horizontal corridor weight in this engine.
  */
-export const FIELD_MEASUREMENTS = {
-  tileSizeM: 0.8,
-  lt1MainEntranceTiles: 8,          // 6.4 m
-  lt1WestCorridorToStairTiles: 13,  // 10.4 m
-  lt1WestStairTurnTiles: 6,         // 4.8 m
-  lt1StairStubTiles: 1.5,           // 1.2 m
-  lt1EastStairToCornerTiles: 5,     // 4.0 m
-  lt1EastCornerToRoomTiles: 5,      // 4.0 m
-  lt2TotalStraightTiles: 32,        // 25.6 m
-  lt2WestToMidTiles: 19,            // 15.2 m
-  lt2MidToEastTiles: 13,            // 10.4 m
-  lt2StairSideTurnTiles: 5,         // 4.0 m
-  lt2WestStubTiles: 6,              // 4.8 m
-  lt2LiftAccessMinTiles: 2,         // 1.6 m
-  lt2LiftAccessMaxTiles: 5,         // 4.0 m
+export const TILE_SIZE_M = 0.8;
+export const WALK_SPEED_MPS = 1.2;
+
+/**
+ * Vertical travel cannot be measured on the flat evacuation poster, so it is
+ * kept as a separate, explicit set of assumptions instead of being folded
+ * into the horizontal tile measurements.
+ */
+export const VERTICAL_ASSUMPTIONS = {
+  stairUpTimeS: 22,
+  stairDownTimeS: 14,
+  stairDistM: 14,
+  liftWaitTimeS: 12,
+  liftPerFloorTimeS: 3,
+  liftPerFloorDistM: 4,
 };
 
+/**
+ * Field measurements transcribed from Syafiq's photos of the official
+ * UPI Cibiru Gedung Perkuliahan B evacuation map (1 petak = 0.8 m).
+ * Main entrance faces NORTH (UTARA); the 3D model is the poster rotated
+ * +90° CW around +Y, so internal IDs/codes keep their historical letters.
+ * All `*Tiles` values are tile counts; metre equivalents are noted inline.
+ */
+export const FIELD_MEASUREMENTS = {
+  tileSizeM: TILE_SIZE_M,
+  walkSpeedMps: WALK_SPEED_MPS,
+  lt1: {
+    mainEntranceToMidTiles: 8,        // 6.4 m
+    midToLeftStairTurnTiles: 13,      // 10.4 m
+    leftStairTurnToFrontTiles: 6,     // 4.8 m
+    leftStairStubTiles: 1.5,          // 1.2 m
+    mainToLeftStairTotalTiles: 28.5,  // 22.8 m (~19.0 s)
+    rightStairStubTiles: 1.5,         // 1.2 m
+    rightStairSideTurnTiles: 5,       // 4.0 m
+    rightTurnToKerjasamaTiles: 5,     // 4.0 m
+    rightStairToKerjasamaTotalTiles: 11.5, // 9.2 m (~7.7 s)
+  },
+  lt2: {
+    leftStairStubTiles: 1.5,          // 1.2 m
+    leftStairTurnToMainTiles: 5,      // 4.0 m
+    westStubToClassTiles: 6,          // 4.8 m
+    mainLeftToMidTiles: 19,           // 15.2 m
+    mainMidToRightTiles: 13,          // 10.4 m
+    mainTotalStraightTiles: 32,       // 25.6 m (~21.3 s)
+    liftAccessMinTiles: 2,            // 1.6 m
+    liftAccessMaxTiles: 5,            // 4.0 m
+    liftAccessMidTiles: 3.5,          // 2.8 m (~2.3 s)
+  },
+};
+
+export function tilesToMeters(tiles) {
+  return Math.round(tiles * TILE_SIZE_M * 100) / 100;
+}
+
+/**
+ * Walking time in seconds. Deliberately returns the exact float (no rounding)
+ * so Dijkstra never accumulates rounding drift.
+ */
+export function metersToWalkTime(distM) {
+  return distM / WALK_SPEED_MPS;
+}
+
+// Backwards-compatible aggregate weights derived from the measured constants.
 export const WEIGHTS = {
-  corridorDist: 10,     // 10m standard corridor segment
-  corridorTime: 8,      // 8s walking (~1.25 m/s)
-  longCorridorDist: 14, // 14m across toilet / mid lobby span
-  longCorridorTime: 11, // 11s
-  shortCorridorDist: 7, // 7m half-span segment (Lt.1 entrance / Lt.5 5-room west wing)
-  shortCorridorTime: 6, // 6s
-  liftAccessDist: 4,    // 4m between stair landing and lift lobby
-  liftAccessTime: 4,    // 4s
-  stairUpTime: 22,      // 22s climbing 1 floor
-  stairDownTime: 14,    // 14s descending 1 floor
-  stairDist: 14,        // 14m stepped path per floor
-  liftWaitTime: 12,     // 12s elevator wait/boarding
-  liftPerFloorTime: 3,  // 3s per floor traveled
-  liftPerFloorDist: 4,  // 4m vertical per floor
+  corridorDist: tilesToMeters(13),
+  corridorTime: metersToWalkTime(tilesToMeters(13)),
+  longCorridorDist: tilesToMeters(13),
+  longCorridorTime: metersToWalkTime(tilesToMeters(13)),
+  shortCorridorDist: tilesToMeters(6.5),
+  shortCorridorTime: metersToWalkTime(tilesToMeters(6.5)),
+  liftAccessDist: tilesToMeters(FIELD_MEASUREMENTS.lt2.liftAccessMidTiles),
+  liftAccessTime: metersToWalkTime(tilesToMeters(FIELD_MEASUREMENTS.lt2.liftAccessMidTiles)),
+  stairUpTime: VERTICAL_ASSUMPTIONS.stairUpTimeS,
+  stairDownTime: VERTICAL_ASSUMPTIONS.stairDownTimeS,
+  stairDist: VERTICAL_ASSUMPTIONS.stairDistM,
+  liftWaitTime: VERTICAL_ASSUMPTIONS.liftWaitTimeS,
+  liftPerFloorTime: VERTICAL_ASSUMPTIONS.liftPerFloorTimeS,
+  liftPerFloorDist: VERTICAL_ASSUMPTIONS.liftPerFloorDistM,
 };
 
 // 3D Spatial Layout matching exact aspect ratio of LANTAI 1.pdf (Pages 1–5)
@@ -82,7 +127,7 @@ export const LAYOUT = {
   // Z positions along West & East wings (North -Z to South +Z)
   zRow1: -10.5, // Top corner room
   zRow2: -5.1,  // Upper-mid room
-  zMid: 0.0,    // Center-west (Lt.1 Pintu Barat, Lt.5 R503)
+  zMid: 0.0,    // Center-north (Lt.1 Pintu Utama Utara PB, Lt.5 R503)
   zToilet: 2.5, // TOILET block (East mid-lower)
   zRow3: 5.1,   // Lower-mid room
   zRow4: 10.5,  // Bottom corner room
@@ -150,7 +195,7 @@ function getFloorSpec(f) {
         {
           id: PERPUS_ID,
           shortLabel: "PERPUS",
-          label: "Perpustakaan (Lt.4 Barat)",
+          label: "Perpustakaan (Lt.4 Utara)",
           isLibrary: true,
           z: LAYOUT.perpusCenterZ,
           corrZ: LAYOUT.northCorrZ,
@@ -161,7 +206,7 @@ function getFloorSpec(f) {
         {
           id: "R401",
           shortLabel: "R401",
-          label: "Ruang R401 (Barat-Selatan, Lt.4)",
+          label: "Ruang R401 (Utara-Timur, Lt.4)",
           z: LAYOUT.zRow3,
           corrZ: LAYOUT.zRow3,
           boxDepth: 4.1,
@@ -171,7 +216,7 @@ function getFloorSpec(f) {
         {
           id: "R402",
           shortLabel: "R402",
-          label: "Ruang R402 (Barat-Selatan, Lt.4)",
+          label: "Ruang R402 (Utara-Timur, Lt.4)",
           z: LAYOUT.zRow4,
           corrZ: LAYOUT.southCorrZ,
           boxDepth: 4.1,
@@ -183,7 +228,7 @@ function getFloorSpec(f) {
         {
           id: "R403",
           shortLabel: "R403",
-          label: "Ruang R403 (Timur-Utara, Lt.4)",
+          label: "Ruang R403 (Selatan-Barat, Lt.4)",
           z: LAYOUT.zRow1,
           corrZ: LAYOUT.northCorrZ,
           boxDepth: 4.1,
@@ -193,7 +238,7 @@ function getFloorSpec(f) {
         {
           id: "R404",
           shortLabel: "R404",
-          label: "Ruang R404 (Timur-Utara, Lt.4)",
+          label: "Ruang R404 (Selatan-Barat, Lt.4)",
           z: LAYOUT.zRow2,
           corrZ: LAYOUT.zRow2,
           boxDepth: 4.1,
@@ -203,7 +248,7 @@ function getFloorSpec(f) {
         {
           id: "R405",
           shortLabel: "R405",
-          label: "Ruang R405 (Timur-Selatan, Lt.4)",
+          label: "Ruang R405 (Selatan-Timur, Lt.4)",
           z: LAYOUT.zRow4,
           corrZ: LAYOUT.southCorrZ,
           boxDepth: 4.1,
@@ -217,11 +262,11 @@ function getFloorSpec(f) {
   // Lantai 5: 5 Kelas di Sayap Barat (termasuk ruang tengah) + 3 Kelas di Sayap Timur
   if (f === 4) {
     const westPositions = [
-      { id: "R501", z: -10.5, corrZ: LAYOUT.northCorrZ, desc: "Barat-Utara 1" },
-      { id: "R502", z: -5.25, corrZ: -5.25, desc: "Barat-Utara 2" },
-      { id: "R503", z: 0.0, corrZ: 0.0, desc: "Barat-Tengah 3" },
-      { id: "R504", z: 5.25, corrZ: 5.25, desc: "Barat-Selatan 4" },
-      { id: "R505", z: 10.5, corrZ: LAYOUT.southCorrZ, desc: "Barat-Selatan 5" },
+      { id: "R501", z: -10.5, corrZ: LAYOUT.northCorrZ, desc: "Utara-Barat 1" },
+      { id: "R502", z: -5.25, corrZ: -5.25, desc: "Utara-Barat 2" },
+      { id: "R503", z: 0.0, corrZ: 0.0, desc: "Utara-Tengah 3" },
+      { id: "R504", z: 5.25, corrZ: 5.25, desc: "Utara-Timur 4" },
+      { id: "R505", z: 10.5, corrZ: LAYOUT.southCorrZ, desc: "Utara-Timur 5" },
     ];
     return {
       west: westPositions.map((r) => ({
@@ -238,7 +283,7 @@ function getFloorSpec(f) {
         {
           id: "R506",
           shortLabel: "R506",
-          label: "Ruang R506 (Timur-Utara, Lt.5)",
+          label: "Ruang R506 (Selatan-Barat, Lt.5)",
           z: LAYOUT.zRow1,
           corrZ: LAYOUT.northCorrZ,
           boxDepth: 4.1,
@@ -248,7 +293,7 @@ function getFloorSpec(f) {
         {
           id: "R507",
           shortLabel: "R507",
-          label: "Ruang R507 (Timur-Utara, Lt.5)",
+          label: "Ruang R507 (Selatan-Barat, Lt.5)",
           z: LAYOUT.zRow2,
           corrZ: LAYOUT.zRow2,
           boxDepth: 4.1,
@@ -258,7 +303,7 @@ function getFloorSpec(f) {
         {
           id: "R508",
           shortLabel: "R508",
-          label: "Ruang R508 (Timur-Selatan, Lt.5)",
+          label: "Ruang R508 (Selatan-Timur, Lt.5)",
           z: LAYOUT.zRow4,
           corrZ: LAYOUT.southCorrZ,
           boxDepth: 4.1,
@@ -307,15 +352,15 @@ function getFloorSpec(f) {
   // Lantai 3: 4 Kelas Barat + 3 Kelas Timur
   return {
     west: [
-      { id: `R${fl}01`, shortLabel: `R${fl}01`, label: `Ruang R${fl}01 (Barat-Utara 1, Lt.${fl})`, z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow1 - 2.05, zMax: LAYOUT.zRow1 + 2.05 },
-      { id: `R${fl}02`, shortLabel: `R${fl}02`, label: `Ruang R${fl}02 (Barat-Utara 2, Lt.${fl})`, z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1, zMin: LAYOUT.zRow2 - 2.05, zMax: LAYOUT.zRow2 + 2.05 },
-      { id: `R${fl}03`, shortLabel: `R${fl}03`, label: `Ruang R${fl}03 (Barat-Selatan 3, Lt.${fl})`, z: LAYOUT.zRow3, corrZ: LAYOUT.zRow3, boxDepth: 4.1, zMin: LAYOUT.zRow3 - 2.05, zMax: LAYOUT.zRow3 + 2.05 },
-      { id: `R${fl}04`, shortLabel: `R${fl}04`, label: `Ruang R${fl}04 (Barat-Selatan 4, Lt.${fl})`, z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow4 - 2.05, zMax: LAYOUT.zRow4 + 2.05 },
+      { id: `R${fl}01`, shortLabel: `R${fl}01`, label: `Ruang R${fl}01 (Utara-Barat 1, Lt.${fl})`, z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow1 - 2.05, zMax: LAYOUT.zRow1 + 2.05 },
+      { id: `R${fl}02`, shortLabel: `R${fl}02`, label: `Ruang R${fl}02 (Utara-Barat 2, Lt.${fl})`, z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1, zMin: LAYOUT.zRow2 - 2.05, zMax: LAYOUT.zRow2 + 2.05 },
+      { id: `R${fl}03`, shortLabel: `R${fl}03`, label: `Ruang R${fl}03 (Utara-Timur 3, Lt.${fl})`, z: LAYOUT.zRow3, corrZ: LAYOUT.zRow3, boxDepth: 4.1, zMin: LAYOUT.zRow3 - 2.05, zMax: LAYOUT.zRow3 + 2.05 },
+      { id: `R${fl}04`, shortLabel: `R${fl}04`, label: `Ruang R${fl}04 (Utara-Timur 4, Lt.${fl})`, z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow4 - 2.05, zMax: LAYOUT.zRow4 + 2.05 },
     ],
     east: [
-      { id: `R${fl}05`, shortLabel: `R${fl}05`, label: `Ruang R${fl}05 (Timur-Utara 5, Lt.${fl})`, z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow1 - 2.05, zMax: LAYOUT.zRow1 + 2.05 },
-      { id: `R${fl}06`, shortLabel: `R${fl}06`, label: `Ruang R${fl}06 (Timur-Utara 6, Lt.${fl})`, z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1, zMin: LAYOUT.zRow2 - 2.05, zMax: LAYOUT.zRow2 + 2.05 },
-      { id: `R${fl}07`, shortLabel: `R${fl}07`, label: `Ruang R${fl}07 (Timur-Selatan 7, Lt.${fl})`, z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow4 - 2.05, zMax: LAYOUT.zRow4 + 2.05 },
+      { id: `R${fl}05`, shortLabel: `R${fl}05`, label: `Ruang R${fl}05 (Selatan-Barat 5, Lt.${fl})`, z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow1 - 2.05, zMax: LAYOUT.zRow1 + 2.05 },
+      { id: `R${fl}06`, shortLabel: `R${fl}06`, label: `Ruang R${fl}06 (Selatan-Barat 6, Lt.${fl})`, z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1, zMin: LAYOUT.zRow2 - 2.05, zMax: LAYOUT.zRow2 + 2.05 },
+      { id: `R${fl}07`, shortLabel: `R${fl}07`, label: `Ruang R${fl}07 (Selatan-Timur 7, Lt.${fl})`, z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow4 - 2.05, zMax: LAYOUT.zRow4 + 2.05 },
     ],
   };
 }
@@ -388,10 +433,11 @@ export function createBuildingModel() {
       roomCenter: { x: LAYOUT.eastRoomX, y: y + 1.35, z: LAYOUT.zToilet },
     });
 
-    // North Core: Tangga Utara (TU) + Lift Utara (LU)
+    // West Core (legacy internal id `north`, actual compass = BARAT):
+    // Tangga Barat (TU) + Lift Barat (LU)
     nodes.set(stairNorthId(f), {
       id: stairNorthId(f),
-      label: `Tangga Utara Lt.${fl} (${stairNorthId(f)})`,
+      label: `Tangga Barat Lt.${fl} (${stairNorthId(f)})`,
       shortLabel: stairNorthId(f),
       type: "stair",
       side: "north",
@@ -401,7 +447,7 @@ export function createBuildingModel() {
     });
     nodes.set(liftNorthId(f), {
       id: liftNorthId(f),
-      label: `Lift Utara Lt.${fl} (${liftNorthId(f)})`,
+      label: `Lift Barat Lt.${fl} (${liftNorthId(f)})`,
       shortLabel: liftNorthId(f),
       type: "lift",
       side: "north",
@@ -410,10 +456,11 @@ export function createBuildingModel() {
       shaftCenter: { x: LAYOUT.liftX, y, z: LAYOUT.northCoreZ },
     });
 
-    // South Core: Tangga Selatan (TS) + Lift Selatan (LS)
+    // East Core (legacy internal id `south`, actual compass = TIMUR):
+    // Tangga Timur (TS) + Lift Timur (LS)
     nodes.set(stairSouthId(f), {
       id: stairSouthId(f),
-      label: `Tangga Selatan Lt.${fl} (${stairSouthId(f)})`,
+      label: `Tangga Timur Lt.${fl} (${stairSouthId(f)})`,
       shortLabel: stairSouthId(f),
       type: "stair",
       side: "south",
@@ -423,7 +470,7 @@ export function createBuildingModel() {
     });
     nodes.set(liftSouthId(f), {
       id: liftSouthId(f),
-      label: `Lift Selatan Lt.${fl} (${liftSouthId(f)})`,
+      label: `Lift Timur Lt.${fl} (${liftSouthId(f)})`,
       shortLabel: liftSouthId(f),
       type: "lift",
       side: "south",
@@ -436,7 +483,7 @@ export function createBuildingModel() {
     if (f === 0) {
       nodes.set(ENTRANCE_WEST_ID, {
         id: ENTRANCE_WEST_ID,
-        label: "Pintu Masuk Barat Lt.1 (PB)",
+        label: "Pintu Utama Utara Lt.1 (PB)",
         shortLabel: "PB",
         type: "entrance",
         side: "west",
@@ -446,7 +493,7 @@ export function createBuildingModel() {
       });
       nodes.set(ENTRANCE_SOUTH_ID, {
         id: ENTRANCE_SOUTH_ID,
-        label: "Pintu Masuk Selatan Lt.1 (PS)",
+        label: "Pintu Samping Timur Lt.1 (PS)",
         shortLabel: "PS",
         type: "entrance",
         side: "south",
@@ -457,9 +504,13 @@ export function createBuildingModel() {
     }
 
     // --- Perimeter Ring Corridor Segments with Unique Street Symbols ("Nama Jalan") ---
-    const pushSeg = (code, streetName, a, b, dist, time) => {
+    // Horizontal weights are derived from measured petak tiles; no hand-tuned
+    // metre/second constants are accepted here.
+    const pushSeg = (code, streetName, a, b, tiles, isEstimated, extra = {}) => {
       const nA = nodes.get(a);
       const nB = nodes.get(b);
+      const distanceM = extra.distanceM ?? tilesToMeters(tiles);
+      const timeS = extra.timeS ?? metersToWalkTime(distanceM);
       corridorSegments.push({
         key: edgeKey(a, b),
         code,
@@ -467,9 +518,15 @@ export function createBuildingModel() {
         a,
         b,
         floor: f,
-        dist,
-        time,
+        tiles,
+        distanceM,
+        timeS,
+        dist: distanceM,
+        time: timeS,
+        isEstimated,
         label: `${code} · ${streetName} (${nA.shortLabel} ↔ ${nB.shortLabel})`,
+        ...(extra.rangeTiles !== undefined ? { rangeTiles: extra.rangeTiles } : {}),
+        ...(extra.rangeDistM !== undefined ? { rangeDistM: extra.rangeDistM } : {}),
       });
     };
 
@@ -479,46 +536,54 @@ export function createBuildingModel() {
     const secondEast = spec.east[1].id;
     const lastEast = spec.east[spec.east.length - 1].id;
 
-    // 1. North corridor (Utara): firstWest -- TU -- firstEast
-    pushSeg(`K${fl}-U1`, `Jl. Utara Barat Lt.${fl}`, firstWest, stairNorthId(f), WEIGHTS.corridorDist, WEIGHTS.corridorTime);
-    pushSeg(`K${fl}-U2`, `Jl. Utara Timur Lt.${fl}`, stairNorthId(f), firstEast, WEIGHTS.corridorDist, WEIGHTS.corridorTime);
-
-    // 2. West corridor (Barat): varies per floor!
+    // 1. West-side core corridor (legacy code U): firstWest -- TU -- firstEast
     if (f === 0) {
-      // Lantai 1: R101 -- R102 -- PB -- R103 -- R104
-      pushSeg("K1-B1", "Jl. Barat 1 Lt.1", "R101", "R102", WEIGHTS.corridorDist, WEIGHTS.corridorTime);
-      pushSeg("K1-B2", "Jl. Barat Pintu-U Lt.1", "R102", ENTRANCE_WEST_ID, WEIGHTS.shortCorridorDist, WEIGHTS.shortCorridorTime);
-      pushSeg("K1-B3", "Jl. Barat Pintu-S Lt.1", ENTRANCE_WEST_ID, "R103", WEIGHTS.shortCorridorDist, WEIGHTS.shortCorridorTime);
-      pushSeg("K1-B4", "Jl. Barat 4 Lt.1", "R103", "R104", WEIGHTS.corridorDist, WEIGHTS.corridorTime);
-    } else if (f === 3) {
-      // Lantai 4: PERPUS -- R401 -- R402
-      pushSeg("K4-B1", "Jl. Perpustakaan Lt.4", PERPUS_ID, "R401", WEIGHTS.longCorridorDist, WEIGHTS.longCorridorTime);
-      pushSeg("K4-B2", "Jl. Barat Selatan Lt.4", "R401", "R402", WEIGHTS.corridorDist, WEIGHTS.corridorTime);
-    } else if (f === 4) {
-      // Lantai 5: R501 -- R502 -- R503 -- R504 -- R505 (5 rooms on West Wing!)
-      pushSeg("K5-B1", "Jl. Barat 1 Lt.5", "R501", "R502", WEIGHTS.shortCorridorDist, WEIGHTS.shortCorridorTime);
-      pushSeg("K5-B2", "Jl. Barat 2 Lt.5", "R502", "R503", WEIGHTS.shortCorridorDist, WEIGHTS.shortCorridorTime);
-      pushSeg("K5-B3", "Jl. Barat 3 Lt.5", "R503", "R504", WEIGHTS.shortCorridorDist, WEIGHTS.shortCorridorTime);
-      pushSeg("K5-B4", "Jl. Barat 4 Lt.5", "R504", "R505", WEIGHTS.shortCorridorDist, WEIGHTS.shortCorridorTime);
+      pushSeg(`K${fl}-U1`, `Jl. Barat Utara Lt.${fl}`, firstWest, stairNorthId(f), 7.5, false);
+      pushSeg(`K${fl}-U2`, `Jl. Barat Selatan Lt.${fl}`, stairNorthId(f), firstEast, 11.5, true);
     } else {
-      // Lantai 2 & 3: R*01 -- R*02 -- R*03 -- R*04
-      pushSeg(`K${fl}-B1`, `Jl. Barat 1 Lt.${fl}`, `R${fl}01`, `R${fl}02`, WEIGHTS.corridorDist, WEIGHTS.corridorTime);
-      pushSeg(`K${fl}-B2`, `Jl. Barat Tengah Lt.${fl}`, `R${fl}02`, `R${fl}03`, WEIGHTS.longCorridorDist, WEIGHTS.longCorridorTime);
-      pushSeg(`K${fl}-B3`, `Jl. Barat 3 Lt.${fl}`, `R${fl}03`, `R${fl}04`, WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+      const estimated = f >= 2;
+      pushSeg(`K${fl}-U1`, `Jl. Barat Utara Lt.${fl}`, firstWest, stairNorthId(f), 6.5, estimated);
+      pushSeg(`K${fl}-U2`, `Jl. Barat Selatan Lt.${fl}`, stairNorthId(f), firstEast, 6.5, estimated);
     }
 
-    // 3. East corridor (Timur): firstEast -- secondEast -- Toilet -- lastEast
-    pushSeg(`K${fl}-T1`, `Jl. Timur 1 Lt.${fl}`, firstEast, secondEast, WEIGHTS.corridorDist, WEIGHTS.corridorTime);
-    pushSeg(`K${fl}-T2`, `Jl. Timur Toilet-U Lt.${fl}`, secondEast, tId, WEIGHTS.longCorridorDist, WEIGHTS.longCorridorTime);
-    pushSeg(`K${fl}-T3`, `Jl. Timur Toilet-S Lt.${fl}`, tId, lastEast, WEIGHTS.longCorridorDist, WEIGHTS.longCorridorTime);
-
-    // 4. South corridor (Selatan): lastWest -- TS -- (Lt.1: PS) -- lastEast
-    pushSeg(`K${fl}-S1`, `Jl. Selatan Barat Lt.${fl}`, lastWest, stairSouthId(f), WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+    // 2. North-side main corridor (legacy code B): varies per floor!
     if (f === 0) {
-      pushSeg("K1-S2", "Jl. Selatan Pintu-B Lt.1", stairSouthId(0), ENTRANCE_SOUTH_ID, 7, 6);
-      pushSeg("K1-S3", "Jl. Selatan Pintu-T Lt.1", ENTRANCE_SOUTH_ID, lastEast, 6, 5);
+      // Lantai 1: R101 -- R102 -- PB -- R103 -- R104
+      pushSeg("K1-B1", "Jl. Utara 1 Lt.1", "R101", "R102", 13, false);
+      pushSeg("K1-B2", "Jl. Utara Pintu Utama Lt.1", "R102", ENTRANCE_WEST_ID, 8, false);
+      pushSeg("K1-B3", "Jl. Utara 3 Lt.1", ENTRANCE_WEST_ID, "R103", 8, true);
+      pushSeg("K1-B4", "Jl. Utara 4 Lt.1", "R103", "R104", 13, true);
+    } else if (f === 3) {
+      // Lantai 4: PERPUS -- R401 -- R402
+      pushSeg("K4-B1", "Jl. Utara Perpustakaan Lt.4", PERPUS_ID, "R401", 22, true);
+      pushSeg("K4-B2", "Jl. Utara Timur Lt.4", "R401", "R402", 10, true);
+    } else if (f === 4) {
+      // Lantai 5: R501 -- R502 -- R503 -- R504 -- R505 (5 rooms on North Wing!)
+      pushSeg("K5-B1", "Jl. Utara 1 Lt.5", "R501", "R502", 8, true);
+      pushSeg("K5-B2", "Jl. Utara 2 Lt.5", "R502", "R503", 8, true);
+      pushSeg("K5-B3", "Jl. Utara 3 Lt.5", "R503", "R504", 8, true);
+      pushSeg("K5-B4", "Jl. Utara 4 Lt.5", "R504", "R505", 8, true);
     } else {
-      pushSeg(`K${fl}-S2`, `Jl. Selatan Timur Lt.${fl}`, stairSouthId(f), lastEast, WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+      // Lantai 2 & 3: R*01 -- R*02 -- R*03 -- R*04
+      pushSeg(`K${fl}-B1`, `Jl. Utara 1 Lt.${fl}`, `R${fl}01`, `R${fl}02`, 10, true);
+      pushSeg(`K${fl}-B2`, `Jl. Utara Tengah Lt.${fl}`, `R${fl}02`, `R${fl}03`, 12, true);
+      pushSeg(`K${fl}-B3`, `Jl. Utara 3 Lt.${fl}`, `R${fl}03`, `R${fl}04`, 10, true);
+    }
+
+    // 3. South-side corridor (legacy code T): firstEast -- secondEast -- Toilet -- lastEast
+    const tEstimated = f !== 1;
+    pushSeg(`K${fl}-T1`, `Jl. Selatan 1 Lt.${fl}`, firstEast, secondEast, 13, tEstimated);
+    pushSeg(`K${fl}-T2`, `Jl. Selatan Toilet 1 Lt.${fl}`, secondEast, tId, 6, tEstimated);
+    pushSeg(`K${fl}-T3`, `Jl. Selatan Toilet 2 Lt.${fl}`, tId, lastEast, 13, tEstimated);
+
+    // 4. East-side corridor (legacy code S): lastWest -- TS -- (Lt.1: PS) -- lastEast
+    if (f === 0) {
+      pushSeg("K1-S1", "Jl. Timur Utara Lt.1", lastWest, stairSouthId(0), 7.5, true);
+      pushSeg("K1-S2", "Jl. Timur Pintu Samping Lt.1", stairSouthId(0), ENTRANCE_SOUTH_ID, 6.5, false);
+      pushSeg("K1-S3", "Jl. Timur 3 Lt.1", ENTRANCE_SOUTH_ID, lastEast, 5, false);
+    } else {
+      pushSeg(`K${fl}-S1`, `Jl. Timur Utara Lt.${fl}`, lastWest, stairSouthId(f), 6.5, true);
+      pushSeg(`K${fl}-S2`, `Jl. Timur Selatan Lt.${fl}`, stairSouthId(f), lastEast, 6.5, true);
     }
   }
 
@@ -554,9 +619,19 @@ export function buildActiveGraphs(model, state) {
   addNode(ENTRANCE_WEST_ID);
   addNode(ENTRANCE_SOUTH_ID);
 
-  const addDirected = (from, to, time, dist, kind, meta = {}) => {
+  const addDirected = (from, to, timeS, distanceM, kind, meta = {}) => {
     if (!activeNodeIds.has(from) || !activeNodeIds.has(to)) return;
-    directedAdj.get(from).push({ to, time, dist, kind, ...meta });
+    directedAdj.get(from).push({
+      to,
+      timeS,
+      distanceM,
+      time: timeS, // backwards-compatible alias
+      dist: distanceM, // backwards-compatible alias
+      kind,
+      tiles: meta.tiles ?? 0,
+      isEstimated: meta.isEstimated ?? false,
+      ...meta,
+    });
   };
 
   const addUndirected = (a, b, kind) => {
@@ -569,79 +644,117 @@ export function buildActiveGraphs(model, state) {
   // 1. Horizontal perimeter ring corridors (minus user-blocked segments)
   for (const seg of model.corridorSegments) {
     if (state.blockedCorridors.has(seg.key)) continue;
-    const meta = { key: seg.key, code: seg.code, streetName: seg.streetName };
-    addDirected(seg.a, seg.b, seg.time, seg.dist, "corridor", meta);
-    addDirected(seg.b, seg.a, seg.time, seg.dist, "corridor", meta);
+    const meta = {
+      key: seg.key,
+      code: seg.code,
+      streetName: seg.streetName,
+      tiles: seg.tiles,
+      isEstimated: seg.isEstimated,
+      rangeTiles: seg.rangeTiles ?? null,
+      rangeDistM: seg.rangeDistM ?? null,
+    };
+    addDirected(seg.a, seg.b, seg.timeS, seg.distanceM, "corridor", meta);
+    addDirected(seg.b, seg.a, seg.timeS, seg.distanceM, "corridor", meta);
     addUndirected(seg.a, seg.b, "corridor");
   }
 
-  // 2. Lift lobby access (TU <-> LU, TS <-> LS)
+  // 2. Lift lobby access (TU <-> LU, TS <-> LS) — measured range 2–5 petak,
+  //    represented by its 3.5-petak (2.8 m) midpoint.
+  const liftAccessTiles = FIELD_MEASUREMENTS.lt2.liftAccessMidTiles;
+  const liftAccessDistM = tilesToMeters(liftAccessTiles);
+  const liftAccessTimeS = metersToWalkTime(liftAccessDistM);
+  const liftAccessMeta = () => ({
+    tiles: liftAccessTiles,
+    isEstimated: false,
+    rangeTiles: `${FIELD_MEASUREMENTS.lt2.liftAccessMinTiles}-${FIELD_MEASUREMENTS.lt2.liftAccessMaxTiles}`,
+    rangeDistM: `${tilesToMeters(FIELD_MEASUREMENTS.lt2.liftAccessMinTiles)}-${tilesToMeters(FIELD_MEASUREMENTS.lt2.liftAccessMaxTiles).toFixed(1)}`,
+  });
   for (let f = 0; f < NUM_FLOORS; f++) {
     const fl = f + 1;
     if (state.northLiftOn) {
-      const meta = { code: `AL${fl}-U`, streetName: `Akses Lobi Lift Utara Lt.${fl}` };
-      addDirected(stairNorthId(f), liftNorthId(f), WEIGHTS.liftAccessTime, WEIGHTS.liftAccessDist, "lift-access", meta);
-      addDirected(liftNorthId(f), stairNorthId(f), WEIGHTS.liftAccessTime, WEIGHTS.liftAccessDist, "lift-access", meta);
+      const meta = {
+        ...liftAccessMeta(),
+        code: `AL${fl}-U`,
+        streetName: `Akses Lobi Lift Barat Lt.${fl}`,
+      };
+      addDirected(stairNorthId(f), liftNorthId(f), liftAccessTimeS, liftAccessDistM, "lift-access", meta);
+      addDirected(liftNorthId(f), stairNorthId(f), liftAccessTimeS, liftAccessDistM, "lift-access", meta);
       addUndirected(stairNorthId(f), liftNorthId(f), "lift-access");
     }
     if (state.southLiftOn) {
-      const meta = { code: `AL${fl}-S`, streetName: `Akses Lobi Lift Selatan Lt.${fl}` };
-      addDirected(stairSouthId(f), liftSouthId(f), WEIGHTS.liftAccessTime, WEIGHTS.liftAccessDist, "lift-access", meta);
-      addDirected(liftSouthId(f), stairSouthId(f), WEIGHTS.liftAccessTime, WEIGHTS.liftAccessDist, "lift-access", meta);
+      const meta = {
+        ...liftAccessMeta(),
+        code: `AL${fl}-S`,
+        streetName: `Akses Lobi Lift Timur Lt.${fl}`,
+      };
+      addDirected(stairSouthId(f), liftSouthId(f), liftAccessTimeS, liftAccessDistM, "lift-access", meta);
+      addDirected(liftSouthId(f), stairSouthId(f), liftAccessTimeS, liftAccessDistM, "lift-access", meta);
       addUndirected(stairSouthId(f), liftSouthId(f), "lift-access");
     }
   }
 
-  // 3. Vertical Stairwells (North & South, asymmetric up/down weights)
+  // 3. Vertical Stairwells (West & East cores, asymmetric up/down assumptions)
+  const stairVerticalMeta = {
+    tiles: 0,
+    isEstimated: true,
+    rangeTiles: null,
+    rangeDistM: null,
+  };
   for (let f = 0; f < NUM_FLOORS - 1; f++) {
     const flA = f + 1;
     const flB = f + 2;
     if (state.northStairOn) {
       const a = stairNorthId(f);
       const b = stairNorthId(f + 1);
-      addDirected(a, b, WEIGHTS.stairUpTime, WEIGHTS.stairDist, "stair-up", {
+      addDirected(a, b, VERTICAL_ASSUMPTIONS.stairUpTimeS, VERTICAL_ASSUMPTIONS.stairDistM, "stair-up", {
+        ...stairVerticalMeta,
         side: "north", fromFloor: f, toFloor: f + 1,
-        code: `TGU(${flA}↑${flB})`, streetName: `Tangga Utara Naik Lt.${flA}→Lt.${flB}`,
+        code: `TGU(${flA}↑${flB})`, streetName: `Tangga Barat Naik Lt.${flA}→Lt.${flB}`,
       });
-      addDirected(b, a, WEIGHTS.stairDownTime, WEIGHTS.stairDist, "stair-down", {
+      addDirected(b, a, VERTICAL_ASSUMPTIONS.stairDownTimeS, VERTICAL_ASSUMPTIONS.stairDistM, "stair-down", {
+        ...stairVerticalMeta,
         side: "north", fromFloor: f + 1, toFloor: f,
-        code: `TGU(${flB}↓${flA})`, streetName: `Tangga Utara Turun Lt.${flB}→Lt.${flA}`,
+        code: `TGU(${flB}↓${flA})`, streetName: `Tangga Barat Turun Lt.${flB}→Lt.${flA}`,
       });
       addUndirected(a, b, "stair");
     }
     if (state.southStairOn) {
       const a = stairSouthId(f);
       const b = stairSouthId(f + 1);
-      addDirected(a, b, WEIGHTS.stairUpTime, WEIGHTS.stairDist, "stair-up", {
+      addDirected(a, b, VERTICAL_ASSUMPTIONS.stairUpTimeS, VERTICAL_ASSUMPTIONS.stairDistM, "stair-up", {
+        ...stairVerticalMeta,
         side: "south", fromFloor: f, toFloor: f + 1,
-        code: `TGS(${flA}↑${flB})`, streetName: `Tangga Selatan Naik Lt.${flA}→Lt.${flB}`,
+        code: `TGS(${flA}↑${flB})`, streetName: `Tangga Timur Naik Lt.${flA}→Lt.${flB}`,
       });
-      addDirected(b, a, WEIGHTS.stairDownTime, WEIGHTS.stairDist, "stair-down", {
+      addDirected(b, a, VERTICAL_ASSUMPTIONS.stairDownTimeS, VERTICAL_ASSUMPTIONS.stairDistM, "stair-down", {
+        ...stairVerticalMeta,
         side: "south", fromFloor: f + 1, toFloor: f,
-        code: `TGS(${flB}↓${flA})`, streetName: `Tangga Selatan Turun Lt.${flB}→Lt.${flA}`,
+        code: `TGS(${flB}↓${flA})`, streetName: `Tangga Timur Turun Lt.${flB}→Lt.${flA}`,
       });
       addUndirected(a, b, "stair");
     }
   }
 
-  // 4. Vertical Elevators (North & South)
+  // 4. Vertical Elevators (West & East cores)
   for (let f = 0; f < NUM_FLOORS; f++) {
     for (let g = 0; g < NUM_FLOORS; g++) {
       if (f === g) continue;
       const diff = Math.abs(g - f);
-      const time = WEIGHTS.liftWaitTime + diff * WEIGHTS.liftPerFloorTime;
-      const dist = diff * WEIGHTS.liftPerFloorDist;
+      const timeS = VERTICAL_ASSUMPTIONS.liftWaitTimeS + diff * VERTICAL_ASSUMPTIONS.liftPerFloorTimeS;
+      const distanceM = diff * VERTICAL_ASSUMPTIONS.liftPerFloorDistM;
       const arrow = g > f ? "↑" : "↓";
       if (state.northLiftOn) {
-        addDirected(liftNorthId(f), liftNorthId(g), time, dist, "lift-ride", {
+        addDirected(liftNorthId(f), liftNorthId(g), timeS, distanceM, "lift-ride", {
+          tiles: 0, isEstimated: true, rangeTiles: null, rangeDistM: null,
           side: "north", fromFloor: f, toFloor: g,
-          code: `LFU(${f + 1}${arrow}${g + 1})`, streetName: `Lift Utara Lt.${f + 1}→Lt.${g + 1}`,
+          code: `LFU(${f + 1}${arrow}${g + 1})`, streetName: `Lift Barat Lt.${f + 1}→Lt.${g + 1}`,
         });
       }
       if (state.southLiftOn) {
-        addDirected(liftSouthId(f), liftSouthId(g), time, dist, "lift-ride", {
+        addDirected(liftSouthId(f), liftSouthId(g), timeS, distanceM, "lift-ride", {
+          tiles: 0, isEstimated: true, rangeTiles: null, rangeDistM: null,
           side: "south", fromFloor: f, toFloor: g,
-          code: `LFS(${f + 1}${arrow}${g + 1})`, streetName: `Lift Selatan Lt.${f + 1}→Lt.${g + 1}`,
+          code: `LFS(${f + 1}${arrow}${g + 1})`, streetName: `Lift Timur Lt.${f + 1}→Lt.${g + 1}`,
         });
       }
     }
@@ -655,29 +768,36 @@ export function buildActiveGraphs(model, state) {
 }
 
 /**
- * Directed Dijkstra from `sourceId`
+ * Directed Dijkstra from `sourceId`.
+ * `metric`: 'time' (default, edge.timeS) or 'distance' (edge.distanceM).
  */
-export function runDijkstra(directedAdj, sourceId) {
-  const distTime = new Map();
-  const distMeters = new Map();
+export function runDijkstra(directedAdj, sourceId, metric = "time") {
+  const activeMetric = metric === "distance" ? "distance" : "time";
+  const useDistance = activeMetric === "distance";
+  const distances = new Map();
   const prev = new Map();
   const visited = new Set();
 
   for (const id of directedAdj.keys()) {
-    distTime.set(id, Infinity);
-    distMeters.set(id, Infinity);
+    distances.set(id, Infinity);
   }
   if (!directedAdj.has(sourceId)) {
-    return { distTime, distMeters, prev, sptEdges: [] };
+    return {
+      distances,
+      distTime: new Map(distances),
+      distMeters: new Map(distances),
+      prev,
+      sptEdges: [],
+      metric: activeMetric,
+    };
   }
 
-  distTime.set(sourceId, 0);
-  distMeters.set(sourceId, 0);
+  distances.set(sourceId, 0);
 
   while (true) {
     let u = null;
     let best = Infinity;
-    for (const [id, d] of distTime.entries()) {
+    for (const [id, d] of distances.entries()) {
       if (!visited.has(id) && d < best) {
         best = d;
         u = id;
@@ -688,11 +808,12 @@ export function runDijkstra(directedAdj, sourceId) {
 
     for (const edge of directedAdj.get(u) || []) {
       if (visited.has(edge.to)) continue;
-      const candTime = best + edge.time;
-      const candDist = distMeters.get(u) + edge.dist;
-      if (candTime < distTime.get(edge.to) - 1e-9) {
-        distTime.set(edge.to, candTime);
-        distMeters.set(edge.to, candDist);
+      const weight = useDistance
+        ? (edge.distanceM ?? edge.dist ?? 0)
+        : (edge.timeS ?? edge.time ?? 0);
+      const candidate = best + weight;
+      if (candidate < distances.get(edge.to) - 1e-9) {
+        distances.set(edge.to, candidate);
         prev.set(edge.to, { from: u, edge });
       }
     }
@@ -703,13 +824,50 @@ export function runDijkstra(directedAdj, sourceId) {
     sptEdges.push({ from: info.from, to, edge: info.edge });
   }
 
-  return { distTime, distMeters, prev, sptEdges };
+  // Derive both physical time and distance along the chosen shortest-path tree
+  // so compatibility maps always report real values for the selected metric.
+  const distTime = new Map();
+  const distMeters = new Map();
+  for (const id of directedAdj.keys()) {
+    let timeS = 0;
+    let distanceM = 0;
+    let curr = id;
+    let stepsGuard = 0;
+    let reachable = true;
+    while (curr !== sourceId) {
+      const p = prev.get(curr);
+      if (!p || stepsGuard++ > directedAdj.size + 1) {
+        reachable = false;
+        break;
+      }
+      timeS += p.edge.timeS ?? p.edge.time ?? 0;
+      distanceM += p.edge.distanceM ?? p.edge.dist ?? 0;
+      curr = p.from;
+    }
+    distTime.set(id, reachable ? timeS : Infinity);
+    distMeters.set(id, reachable ? distanceM : Infinity);
+  }
+
+  return { distances, distTime, distMeters, prev, sptEdges, metric: activeMetric };
 }
 
 export function reconstructPath(dijkstraResult, sourceId, targetId) {
-  const totalTime = dijkstraResult.distTime.get(targetId);
-  if (totalTime === undefined || !Number.isFinite(totalTime)) {
-    return { reachable: false, nodes: [], steps: [], edgeCodes: [], totalTime: Infinity, totalDist: Infinity };
+  const metric = dijkstraResult.metric === "distance" ? "distance" : "time";
+  const probe = dijkstraResult.distances || dijkstraResult.distTime;
+  const targetMetricValue = probe?.get(targetId);
+  if (targetMetricValue === undefined || !Number.isFinite(targetMetricValue)) {
+    return {
+      reachable: false,
+      nodes: [],
+      steps: [],
+      edgeCodes: [],
+      metric,
+      totalDistanceM: Infinity,
+      totalTiles: Infinity,
+      totalTimeS: Infinity,
+      totalDist: Infinity,
+      totalTime: Infinity,
+    };
   }
 
   const nodes = [targetId];
@@ -718,20 +876,47 @@ export function reconstructPath(dijkstraResult, sourceId, targetId) {
   while (curr !== sourceId) {
     const p = dijkstraResult.prev.get(curr);
     if (!p) break;
-    steps.push({ from: p.from, to: curr, ...p.edge });
+    const e = p.edge;
+    const distanceM = e.distanceM ?? e.dist ?? 0;
+    const timeS = e.timeS ?? e.time ?? 0;
+    steps.push({
+      from: p.from,
+      to: curr,
+      code: e.code ?? null,
+      streetName: e.streetName ?? "",
+      kind: e.kind,
+      tiles: e.tiles ?? 0,
+      distanceM,
+      timeS,
+      dist: distanceM,
+      time: timeS,
+      isEstimated: e.isEstimated ?? false,
+      rangeTiles: e.rangeTiles ?? null,
+      rangeDistM: e.rangeDistM ?? null,
+    });
     nodes.push(p.from);
     curr = p.from;
   }
   nodes.reverse();
   steps.reverse();
 
+  const totalDistanceRaw = steps.reduce((sum, s) => sum + s.distanceM, 0);
+  const totalTilesRaw = steps.reduce((sum, s) => sum + s.tiles, 0);
+  const totalTimeS = steps.reduce((sum, s) => sum + s.timeS, 0);
+  const totalDistanceM = Math.round(totalDistanceRaw * 100) / 100;
+  const totalTiles = Math.round(totalTilesRaw * 100) / 100;
+
   return {
     reachable: true,
     nodes,
     steps,
     edgeCodes: steps.map((s) => s.code).filter(Boolean),
-    totalTime,
-    totalDist: dijkstraResult.distMeters.get(targetId),
+    metric,
+    totalDistanceM,
+    totalTiles,
+    totalTimeS,
+    totalDist: totalDistanceM,
+    totalTime: totalTimeS,
   };
 }
 
@@ -896,8 +1081,9 @@ export function computeGraphModelStats(model, active, resilience, dijkstraActive
 }
 
 export function evaluateBuildingState(model, state) {
+  const metric = state.metric === "distance" ? "distance" : "time";
   const active = buildActiveGraphs(model, state);
-  const dijkstraActive = runDijkstra(active.directedAdj, state.originId);
+  const dijkstraActive = runDijkstra(active.directedAdj, state.originId, metric);
   const activePath = reconstructPath(dijkstraActive, state.originId, state.targetId);
   const resilience = analyzeResilience(active.undirectedAdj, model);
   const graphStats = computeGraphModelStats(model, active, resilience, dijkstraActive);
@@ -910,12 +1096,16 @@ export function evaluateBuildingState(model, state) {
     blockedCorridors: new Set(),
   };
   const normal = buildActiveGraphs(model, normalState);
-  const dijkstraNormal = runDijkstra(normal.directedAdj, state.originId);
+  const dijkstraNormal = runDijkstra(normal.directedAdj, state.originId, metric);
   const normalPath = reconstructPath(dijkstraNormal, state.originId, state.targetId);
 
   const detourTimeRatio =
-    activePath.reachable && normalPath.reachable && normalPath.totalTime > 0
-      ? activePath.totalTime / normalPath.totalTime
+    activePath.reachable && normalPath.reachable && normalPath.totalTimeS > 0
+      ? activePath.totalTimeS / normalPath.totalTimeS
+      : null;
+  const detourDistRatio =
+    activePath.reachable && normalPath.reachable && normalPath.totalDistanceM > 0
+      ? activePath.totalDistanceM / normalPath.totalDistanceM
       : null;
 
   return {
@@ -924,6 +1114,8 @@ export function evaluateBuildingState(model, state) {
     activePath,
     normalPath,
     detourTimeRatio,
+    detourDistRatio,
+    metric,
     resilience,
     graphStats,
     totalRooms: model.allRooms.length,

@@ -1,9 +1,12 @@
 /**
  * Three.js (r186) Interactive 3D Architectural Visualization
- * Exact 5-Story Ring Floor Plan from LANTAI 1.pdf:
- *  - Lantai 1: 7 Classrooms + Toilet + North/South (Tangga + Lift) + 2 Entrances (Barat & Selatan)
+ * Exact 5-Story Ring Floor Plan from LANTAI 1.pdf, re-oriented so the
+ * Pintu Utama (PB) faces NORTH (UTARA) exactly as the refactored graph engine:
+ *  - world +X = TIMUR (T), world -X = BARAT (B)
+ *  - world -Z = UTARA (U), world +Z = SELATAN (S)
+ *  - Lantai 1: 7 Classrooms + Toilet (Selatan) + West/East cores + PB (Utara) & PS (Timur)
  *  - Lantai 2–5: Same perimeter ring layout WITHOUT the 2 ground entrances
- *  - Supports Isometric, Top-Down Denah (exact PDF match), Side Cutaway, Exploded Stack View & Floor Focus Filter
+ *  - Supports Isometric, Top-Down Denah, Side Cutaway, Exploded Stack View & Floor Focus Filter
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -25,28 +28,32 @@ import {
 export const GRAPH_NODE_PALETTE = {
   room: { hex: 0xe2e8f0, css: "#e2e8f0", name: "Simpul Ruang Kelas (R101–R508)" },
   library: { hex: 0x38bdf8, css: "#38bdf8", name: "Simpul Perpustakaan (PERPUS Lt.4)" },
-  entrance: { hex: 0x10b981, css: "#10b981", name: "Simpul Pintu Masuk Lt.1 (PB, PS)" },
-  stair: { hex: 0xf59e0b, css: "#f59e0b", name: "Simpul Landing Tangga (TU, TS)" },
-  lift: { hex: 0x3b82f6, css: "#3b82f6", name: "Simpul Lobi Lift (LU, LS)" },
-  toilet: { hex: 0x14b8a6, css: "#14b8a6", name: "Simpul Toilet Timur (T1–T5)" },
+  entrance: { hex: 0x10b981, css: "#10b981", name: "Pintu Utama PB (U) & Samping PS (T)" },
+  stair: { hex: 0xf59e0b, css: "#f59e0b", name: "Tangga Barat TU & Timur TS" },
+  lift: { hex: 0x3b82f6, css: "#3b82f6", name: "Lift Barat LU & Timur LS" },
+  toilet: { hex: 0x14b8a6, css: "#14b8a6", name: "Simpul Toilet Selatan (T1–T5)" },
 };
 
 const CAMERA_PRESETS = {
   isometric: {
-    pos: new THREE.Vector3(27, 25, 30),
-    target: new THREE.Vector3(0, 8.5, 0),
+    // Hero architectural shot from the NORTH side (-Z): Pintu Utama PB faces the viewer with generous breathing room.
+    pos: new THREE.Vector3(23, 25, -49),
+    target: new THREE.Vector3(0, 8.2, 0),
   },
   top: {
-    // Matches exact orientation of LANTAI 1.pdf (North = top, South = bottom, West = left, East = right)
-    pos: new THREE.Vector3(0, 44, 0.01),
-    target: new THREE.Vector3(0, 5.0, 0),
+    // Straight top-down: -Z Utara at TOP, +Z Selatan at BOTTOM, -X Barat at LEFT, +X Timur at RIGHT.
+    // Pulled back so all 4 ground orientation tags and PB/PS arrows fit cleanly inside the frame.
+    pos: new THREE.Vector3(0, 68, 0.01),
+    target: new THREE.Vector3(0, 4.5, 0),
   },
   side: {
-    pos: new THREE.Vector3(-34, 11.5, 10),
+    // East-side cutaway showing all 5 floors stacked.
+    pos: new THREE.Vector3(40, 13, 8),
     target: new THREE.Vector3(0, 8.8, 0),
   },
   front: {
-    pos: new THREE.Vector3(0, 11.5, 36),
+    // North elevation centered on the main entrance PB.
+    pos: new THREE.Vector3(0, 11.5, -38),
     target: new THREE.Vector3(0, 8.8, 0),
   },
 };
@@ -166,141 +173,27 @@ function makeHazardTexture() {
   return tex;
 }
 
-function makeCompassTexture() {
-  const size = 1024;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  const c = size / 2;
 
-  // Subtle frosted base disc (monochrome architectural ground rose)
-  ctx.beginPath();
-  ctx.arc(c, c, 388, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(10, 12, 15, 0.80)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(226, 232, 240, 0.30)";
-  ctx.lineWidth = 6;
-  ctx.stroke();
-
-  // Inner ring + degree ticks
-  ctx.beginPath();
-  ctx.arc(c, c, 344, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  ctx.save();
-  ctx.translate(c, c);
-  for (let i = 0; i < 36; i++) {
-    const major = i % 9 === 0;
-    const mid = i % 3 === 0;
-    const a = (i * Math.PI) / 18 - Math.PI / 2;
-    const r0 = 344;
-    const r1 = major ? 384 : mid ? 370 : 360;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
-    ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
-    ctx.strokeStyle = major ? "rgba(226, 232, 240, 0.55)" : "rgba(148, 163, 184, 0.32)";
-    ctx.lineWidth = major ? 6 : 3;
-    ctx.stroke();
+/**
+ * Text planes inside the mirrored buildingContent need their local X axis
+ * flipped once so glyphs are not mirror-imaged. Top-down labels additionally
+ * get a +90° in-plane turn so they read upright in the North-up denah view.
+ */
+function unmirrorLabel(mesh, top = false) {
+  // The parent buildingContent mirrors X. Flip local X on every label once
+  // to cancel that mirror so glyphs read left-to-right.
+  mesh.scale.x = -1;
+  if (top) {
+    // Horizontal labels are flat on the floor/roof: after the parent mirror,
+    // a +90° in-plane turn yields visual right = +X (Timur) and visual up = -Z
+    // (Utara), i.e. upright in the North-up denah / top-down view.
+    mesh.rotation.z = Math.PI / 2;
   }
-  ctx.restore();
-
-  const drawPoint = (angle, length, halfWidth, light, dark) => {
-    const dx = Math.cos(angle);
-    const dy = Math.sin(angle);
-    const px = -dy;
-    const py = dx;
-    const tipX = c + dx * length;
-    const tipY = c + dy * length;
-    const midX = c + dx * length * 0.34;
-    const midY = c + dy * length * 0.34;
-    const leftX = midX + px * halfWidth;
-    const leftY = midY + py * halfWidth;
-    const rightX = midX - px * halfWidth;
-    const rightY = midY - py * halfWidth;
-
-    ctx.beginPath();
-    ctx.moveTo(c, c);
-    ctx.lineTo(tipX, tipY);
-    ctx.lineTo(leftX, leftY);
-    ctx.closePath();
-    ctx.fillStyle = light;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(c, c);
-    ctx.lineTo(tipX, tipY);
-    ctx.lineTo(rightX, rightY);
-    ctx.closePath();
-    ctx.fillStyle = dark;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(c, c);
-    ctx.lineTo(tipX, tipY);
-    ctx.lineTo(leftX, leftY);
-    ctx.lineTo(rightX, rightY);
-    ctx.closePath();
-    ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-  };
-
-  // Diagonal minor points
-  for (const a of [-Math.PI / 4, Math.PI / 4, (3 * Math.PI) / 4, (-3 * Math.PI) / 4]) {
-    drawPoint(a, 190, 34, "#64748b", "#334155");
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  for (const m of mats) {
+    if (m) m.side = THREE.DoubleSide;
   }
-
-  // South (+Z), West (-X), East (+X) points
-  drawPoint(Math.PI / 2, 292, 58, "#cbd5e1", "#64748b");
-  drawPoint(Math.PI, 276, 56, "#cbd5e1", "#64748b");
-  drawPoint(0, 276, 56, "#cbd5e1", "#64748b");
-
-  // North (U, -Z): emphasized pointed arrow
-  ctx.strokeStyle = "#f8fafc";
-  ctx.lineWidth = 16;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(c, c);
-  ctx.lineTo(c, c - 220);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(c, c - 330);
-  ctx.lineTo(c + 74, c - 205);
-  ctx.lineTo(c - 74, c - 205);
-  ctx.closePath();
-  ctx.fillStyle = "#f8fafc";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(15, 23, 42, 0.9)";
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  // Center hub
-  ctx.beginPath();
-  ctx.arc(c, c, 30, 0, Math.PI * 2);
-  ctx.fillStyle = "#0b0f17";
-  ctx.fill();
-  ctx.strokeStyle = "#e2e8f0";
-  ctx.lineWidth = 6;
-  ctx.stroke();
-
-  // Cardinal letters: canvas top maps to world -Z (Utara) after X rotation
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "700 104px Inter, system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("U", c, 56);
-  ctx.fillText("S", c, size - 56);
-  ctx.fillText("B", 56, c + 4);
-  ctx.fillText("T", size - 56, c + 4);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return mesh;
 }
 
 function disposeGroup(group) {
@@ -362,11 +255,28 @@ export class BuildingScene3D {
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     this._initRendererAndScene();
+
+    // --- NORTH-FACING ORIENTATION ROOT ---
+    // All architecture, labels, X-Ray graph, Dijkstra tubes, SPT tree and
+    // Tarjan highlights live under this single root. The +90° Y rotation
+    // maps local +Z -> world +X and local +X -> world +Z. Because the
+    // evacuation poster also has to be mirrored diagonally to move PB to
+    // the North facade (and the TU/LU core to the West facade), the content
+    // group applies scale.x = -1. Net map: (x, y, z) -> (z, y, x):
+    //   PB (-X) -> UTARA (-Z) | Toilet (+X) -> SELATAN (+Z)
+    //   TU/LU (-Z) -> BARAT (-X) | TS/LS (+Z) -> TIMUR (+X)
+    this.buildingRoot = new THREE.Group();
+    this.buildingRoot.rotation.y = Math.PI / 2;
+    this.buildingContent = new THREE.Group();
+    this.buildingContent.scale.x = -1;
+    this.buildingRoot.add(this.buildingContent);
+    this.scene.add(this.buildingRoot);
+
     this._buildEnvironment();
     this._buildFloorsAndArchitecture();
     this._buildVerticalCores();
 
-    this.scene.add(
+    this.buildingContent.add(
       this.baselinePathGroup,
       this.sptGroup,
       this.pathGroup,
@@ -425,7 +335,8 @@ export class BuildingScene3D {
     this.scene.add(hemi);
 
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.2);
-    keyLight.position.set(24, 42, 26);
+    // Key from the North-East so the Pintu Utama (North facade) is lit.
+    keyLight.position.set(24, 42, -26);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.left = -26;
@@ -439,7 +350,7 @@ export class BuildingScene3D {
     this.scene.add(keyLight);
 
     const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.85);
-    rimLight.position.set(-28, 22, -24);
+    rimLight.position.set(-28, 22, 24);
     this.scene.add(rimLight);
 
     this.hazardTex = makeHazardTexture();
@@ -454,13 +365,14 @@ export class BuildingScene3D {
     ground.receiveShadow = true;
     this.scene.add(ground);
 
-    const grid = new THREE.GridHelper(100, 50, 0x2d2c28, 0x181816);
+    const grid = new THREE.GridHelper(120, 60, 0x2d2c28, 0x181816);
     grid.position.y = 0.015;
     this.scene.add(grid);
 
-    // Architectural foundation plinth matching building footprint
+    // Architectural foundation plinth framing the ROTATED footprint:
+    // world X spans LAYOUT.depth (26.8 m), world Z spans LAYOUT.width (21.6 m).
     const plinth = new THREE.Mesh(
-      new THREE.BoxGeometry(LAYOUT.width + 2.0, 0.5, LAYOUT.depth + 2.0),
+      new THREE.BoxGeometry(LAYOUT.depth + 2.0, 0.5, LAYOUT.width + 2.0),
       new THREE.MeshStandardMaterial({ color: 0x1c1c1a, roughness: 0.85, metalness: 0.12 }),
     );
     plinth.position.set(0, 0.25, 0);
@@ -468,40 +380,33 @@ export class BuildingScene3D {
     plinth.castShadow = true;
     this.scene.add(plinth);
 
-    // Ground compass/orientation labels so Top-Down view aligns clearly with PDF
-    const addGroundTag = (text, x, z, rotY = 0, w = 8.4) => {
+    // Ground orientation tags live OUTSIDE buildingRoot, so they stay in world
+    // space and remain readable in the top-down North-up view.
+    const addGroundTag = (text, x, z, rotZ = 0, w = 8.4) => {
       const tex = makeLabelTexture(text, {
-        width: 512,
-        height: 76,
+        width: 1024,
+        height: 96,
         bg: "rgba(15, 23, 42, 0.92)",
         border: "rgba(56, 189, 248, 0.5)",
         color: "#bae6fd",
-        font: "700 28px Inter, system-ui, sans-serif",
+        font: "700 38px Inter, system-ui, sans-serif",
       });
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(w, 1.2),
-        new THREE.MeshBasicMaterial({ map: tex, transparent: true }),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }),
       );
       mesh.rotation.x = -Math.PI / 2;
-      mesh.rotation.z = rotY;
+      mesh.rotation.z = rotZ;
       mesh.position.set(x, 0.04, z);
       this.scene.add(mesh);
     };
 
-    addGroundTag("U · UTARA — TANGGA & LIFT UTARA", 0, -LAYOUT.depth / 2 - 2.3, 0, 9.2);
-    addGroundTag("S · SELATAN — PINTU PS & LIFT", 0, LAYOUT.depth / 2 + 2.3, 0, 10.6);
-    addGroundTag("B · BARAT — PINTU UTAMA PB", -LAYOUT.width / 2 - 2.4, 0, Math.PI / 2, 9.4);
-    addGroundTag("T · TIMUR — TOILET & KELAS", LAYOUT.width / 2 + 2.4, 0, -Math.PI / 2, 9.4);
-
-    // Monochrome architectural compass rose (y = 0.04) outside the east perimeter
-    const compassTex = makeCompassTexture();
-    const compass = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.6, 5.6),
-      new THREE.MeshBasicMaterial({ map: compassTex, transparent: true, depthWrite: false }),
-    );
-    compass.rotation.x = -Math.PI / 2;
-    compass.position.set(LAYOUT.width / 2 + 3.2, 0.04, -7.0);
-    this.scene.add(compass);
+    // North tag: text top points -Z (Utara), so it reads upright from the
+    // North-side hero camera and from the top-down North-up view.
+    addGroundTag("U · UTARA — PINTU UTAMA (PB)", 0, -LAYOUT.width / 2 - 2.4, 0, 10.4);
+    addGroundTag("S · SELATAN — ZONA TOILET & BELAKANG", 0, LAYOUT.width / 2 + 2.4, 0, 11.6);
+    addGroundTag("B · BARAT — TANGGA & LIFT BARAT", -LAYOUT.depth / 2 - 2.4, 0, Math.PI / 2, 11.0);
+    addGroundTag("T · TIMUR — TANGGA, LIFT & PINTU SAMPING (PS)", LAYOUT.depth / 2 + 2.4, 0, -Math.PI / 2, 13.4);
   }
 
   _buildFloorsAndArchitecture() {
@@ -526,7 +431,7 @@ export class BuildingScene3D {
       const fGroup = new THREE.Group();
       fGroup.position.y = floorY(f, false);
       fGroup.userData = { floor: f };
-      this.scene.add(fGroup);
+      this.buildingContent.add(fGroup);
       this.floorGroups.push(fGroup);
 
       // Floor slab (full clean architectural deck with central subtle atrium watermark)
@@ -562,6 +467,7 @@ export class BuildingScene3D {
       const hallWatermark = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.25), hallMat);
       hallWatermark.rotation.x = -Math.PI / 2;
       hallWatermark.position.set(0, 0.025, 0);
+      unmirrorLabel(hallWatermark, true);
       fGroup.add(hallWatermark);
 
       // Side Floor Tag Badge (LT 1..LT 5) visible from Isometric / Side view
@@ -577,10 +483,12 @@ export class BuildingScene3D {
       const frontBadge = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.85), badgeMat);
       frontBadge.position.set(-W / 2 - 0.1, 1.35, D / 2 - 1.5);
       frontBadge.rotation.y = -Math.PI / 2;
+      unmirrorLabel(frontBadge);
       fGroup.add(frontBadge);
 
       const southBadge = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.85), badgeMat);
       southBadge.position.set(-W / 2 + 1.5, 1.35, D / 2 + 0.1);
+      unmirrorLabel(southBadge);
       fGroup.add(southBadge);
 
       // Corner architectural columns per floor
@@ -657,8 +565,8 @@ export class BuildingScene3D {
           const perpusTopMat = new THREE.MeshBasicMaterial({ map: perpusTopTex, transparent: true, depthWrite: false });
           const topLabel = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 2.4), perpusTopMat);
           topLabel.rotation.x = -Math.PI / 2;
-          topLabel.rotation.z = Math.PI / 2; // vertical text along Z matching PDF!
           topLabel.position.set(rx, 2.63, rz);
+          unmirrorLabel(topLabel, true);
           fGroup.add(topLabel);
 
           const perpusSideTex = makeLabelTexture("PERPUS (Lt.4)", {
@@ -675,6 +583,7 @@ export class BuildingScene3D {
           );
           sideLabel.position.set(rx + boxW / 2 + 0.05, 2.0, rz);
           sideLabel.rotation.y = Math.PI / 2;
+          unmirrorLabel(sideLabel);
           fGroup.add(sideLabel);
         } else {
           const lblTex = makeLabelTexture(node.shortLabel, {
@@ -690,6 +599,7 @@ export class BuildingScene3D {
           const topLabel = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.9), lblMat);
           topLabel.rotation.x = -Math.PI / 2;
           topLabel.position.set(rx, 2.63, rz);
+          unmirrorLabel(topLabel, true);
           fGroup.add(topLabel);
 
           const sideLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.68), lblMat);
@@ -699,6 +609,7 @@ export class BuildingScene3D {
             rz,
           );
           sideLabel.rotation.y = node.wing === "west" ? Math.PI / 2 : -Math.PI / 2;
+          unmirrorLabel(sideLabel);
           fGroup.add(sideLabel);
         }
 
@@ -729,7 +640,7 @@ export class BuildingScene3D {
         });
       }
 
-      // --- TOILET Block on East Mid-Lower Side (exact match to PDF!) ---
+      // --- TOILET Block on poster +X side (maps to SELATAN / world +Z) ---
       const tId = toiletId(f);
       const tNode = this.model.nodes.get(tId);
       const toiletGeo = new THREE.BoxGeometry(3.8, 2.4, 8.2);
@@ -767,8 +678,8 @@ export class BuildingScene3D {
       const toiletLblMat = new THREE.MeshBasicMaterial({ map: toiletTex, transparent: true, depthWrite: false });
       const toiletTopLbl = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.95), toiletLblMat);
       toiletTopLbl.rotation.x = -Math.PI / 2;
-      toiletTopLbl.rotation.z = -Math.PI / 2; // vertical text along Z just like the PDF!
       toiletTopLbl.position.set(tNode.roomCenter.x, 2.48, tNode.roomCenter.z);
+      unmirrorLabel(toiletTopLbl, true);
       fGroup.add(toiletTopLbl);
 
       const tApRingMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
@@ -780,7 +691,7 @@ export class BuildingScene3D {
       this.nodeMarkers.set(tId, { apRing: tApRing, apRingMat: tApRingMat, floor: f });
       this.toiletMeshes.set(tId, { box: toiletBox });
 
-      // --- North & South Stair/Lift Landing Markers + Per-Floor Vertex Symbol Badges ---
+      // --- West & East Core Stair/Lift Landing Markers + Per-Floor Vertex Symbol Badges ---
       for (const nId of [stairNorthId(f), liftNorthId(f), stairSouthId(f), liftSouthId(f)]) {
         const n = this.model.nodes.get(nId);
         const isLift = n.type === "lift";
@@ -810,6 +721,7 @@ export class BuildingScene3D {
         nodeBadge.rotation.x = -Math.PI / 2;
         const zShift = n.side === "north" ? 0.95 : -0.95;
         nodeBadge.position.set(n.pos.x, 0.13, n.pos.z + zShift);
+        unmirrorLabel(nodeBadge, true);
         fGroup.add(nodeBadge);
 
         const apRingMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
@@ -822,7 +734,7 @@ export class BuildingScene3D {
         this.nodeMarkers.set(nId, { marker, nodeBadge, apRing, apRingMat, floor: f });
       }
 
-      // --- LANTAI 1 ONLY: 2 Architectural Entrance Portals (West & South) ---
+      // --- LANTAI 1 ONLY: 2 Architectural Entrance Portals (PB Utara & PS Timur) ---
       if (f === 0) {
         this._buildGroundEntrances(fGroup, ringGeo);
       }
@@ -871,6 +783,7 @@ export class BuildingScene3D {
         emissiveIntensity: 0.4,
         transparent: true,
         opacity: 0.34,
+        side: THREE.DoubleSide,
       });
       const doorHit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.5, 1.2), doorHitMat);
       doorHit.position.set(0, 1.28, 0);
@@ -880,25 +793,26 @@ export class BuildingScene3D {
 
       // Ground & Roof Entrance Icon matching PDF door+arrow symbol!
       const iconTex = makeEntranceArrowTexture(arrowDir);
-      const iconMat = new THREE.MeshBasicMaterial({ map: iconTex, transparent: true, depthWrite: false });
+      const iconMat = new THREE.MeshBasicMaterial({ map: iconTex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
       const topIcon = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), iconMat);
       topIcon.rotation.x = -Math.PI / 2;
       topIcon.position.set(dx, 2.86, dz);
       group.add(topIcon);
 
       const lblTex = makeLabelTexture(badgeText, {
-        width: 320,
+        width: 384,
         height: 76,
         bg: "rgba(6, 78, 59, 0.94)",
         border: "#34d399",
         color: "#ecfdf5",
-        font: "800 30px Inter, system-ui, sans-serif",
+        font: "800 26px Inter, system-ui, sans-serif",
       });
       const lbl = new THREE.Mesh(
         new THREE.PlaneGeometry(3.4, 0.8),
         new THREE.MeshBasicMaterial({ map: lblTex, transparent: true, depthWrite: false }),
       );
       lbl.position.set(0, 3.25, 0.5);
+      unmirrorLabel(lbl);
       portal.add(lbl);
 
       // Corridor entry link strip from door to ring corridor
@@ -926,22 +840,22 @@ export class BuildingScene3D {
       this.nodeMarkers.set(id, { apRing, apRingMat, floor: 0 });
     };
 
-    // West Entrance (center-left of Lantai 1, arrow pointing right/inward)
+    // Main Entrance PB: poster -X facade -> world -Z (UTARA). Arrow points inward.
     buildPortal(
       ENTRANCE_WEST_ID,
       this.model.nodes.get(ENTRANCE_WEST_ID),
       -Math.PI / 2,
       "right",
-      "PB · PINTU BARAT",
+      "PB · PINTU UTAMA (U)",
     );
 
-    // South Entrance (bottom-right of Lantai 1, between Lift Selatan & R107, arrow pointing up/inward)
+    // Side Entrance PS: poster +Z facade -> world +X (TIMUR). Arrow points inward.
     buildPortal(
       ENTRANCE_SOUTH_ID,
       this.model.nodes.get(ENTRANCE_SOUTH_ID),
       0,
       "up",
-      "PS · PINTU SELATAN",
+      "PS · PINTU SAMPING (T)",
     );
   }
 
@@ -973,6 +887,7 @@ export class BuildingScene3D {
       transparent: true,
       opacity: 0.0,
       depthWrite: false,
+      side: THREE.DoubleSide,
     });
     const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.0, len + 0.1), hitMat);
     hitMesh.position.set(midX, 0.52, midZ);
@@ -1036,10 +951,9 @@ export class BuildingScene3D {
     });
     const corrLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.58), corrLabelMat);
     corrLabel.rotation.x = -Math.PI / 2;
-    // Keep text upright in Top-Down PDF orientation (horizontal corridors stay 0°, vertical rotate 90°)
-    const isHorizontal = Math.abs(dx) > Math.abs(dz);
-    corrLabel.rotation.z = isHorizontal ? 0 : Math.PI / 2;
     corrLabel.position.set(midX, 0.145, midZ);
+    // Upright in the North-up top-down orientation.
+    unmirrorLabel(corrLabel, true);
     fGroup.add(corrLabel);
 
     this.corridorMeshes.set(seg.key, {
@@ -1112,20 +1026,21 @@ export class BuildingScene3D {
       }
 
       // Stairwell roof icon label on top floor
-      const stairLblTex = makeLabelTexture(side === "north" ? "TANGGA UTARA" : "TANGGA SELATAN", {
-        width: 280,
+      const stairLblTex = makeLabelTexture(side === "north" ? "TANGGA BARAT (TU)" : "TANGGA TIMUR (TS)", {
+        width: 384,
         height: 76,
         bg: "rgba(15, 23, 42, 0.94)",
         border: "#38bdf8",
         color: "#e0f2fe",
-        font: "800 28px Inter, system-ui, sans-serif",
+        font: "800 30px Inter, system-ui, sans-serif",
       });
       const stairLbl = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.7, 0.72),
+        new THREE.PlaneGeometry(2.9, 0.74),
         new THREE.MeshBasicMaterial({ map: stairLblTex, transparent: true, depthWrite: false }),
       );
       stairLbl.rotation.x = -Math.PI / 2;
       stairLbl.position.set(LAYOUT.stairX, 2.6, coreZ);
+      unmirrorLabel(stairLbl, true);
       this.floorGroups[NUM_FLOORS - 1].add(stairLbl);
 
       // 2. Glass Elevator Shaft (spans full building height dynamically)
@@ -1154,8 +1069,8 @@ export class BuildingScene3D {
       frame.position.copy(shaftBox.position);
       shaftGroup.add(frame);
 
-      const liftLblTex = makeLabelTexture(side === "north" ? "LIFT UTARA" : "LIFT SELATAN", {
-        width: 256,
+      const liftLblTex = makeLabelTexture(side === "north" ? "LIFT BARAT (LU)" : "LIFT TIMUR (LS)", {
+        width: 320,
         height: 76,
         bg: "rgba(12, 74, 110, 0.94)",
         border: "#38bdf8",
@@ -1163,11 +1078,12 @@ export class BuildingScene3D {
         font: "800 30px Inter, system-ui, sans-serif",
       });
       const liftLbl = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.5, 0.72),
+        new THREE.PlaneGeometry(2.6, 0.74),
         new THREE.MeshBasicMaterial({ map: liftLblTex, transparent: true, depthWrite: false }),
       );
       liftLbl.rotation.x = -Math.PI / 2;
       liftLbl.position.set(LAYOUT.liftX, 2.6, coreZ);
+      unmirrorLabel(liftLbl, true);
       this.floorGroups[NUM_FLOORS - 1].add(liftLbl);
 
       // Animated elevator cabin
@@ -1182,7 +1098,7 @@ export class BuildingScene3D {
       cabinGroup.add(new THREE.Mesh(new THREE.BoxGeometry(2.05, 2.25, 2.25), cabinMat));
       cabinGroup.position.set(LAYOUT.liftX, floorY(side === "north" ? 0 : 2, false) + 1.15, coreZ);
 
-      this.scene.add(shaftGroup, cabinGroup);
+      this.buildingContent.add(shaftGroup, cabinGroup);
       this.liftShafts[side] = { shaftGroup, shaftBox, frame, shaftMat, frameMat, cabinMat, coreZ };
       this.liftCabins[side] = cabinGroup;
     };
@@ -1375,13 +1291,13 @@ export class BuildingScene3D {
         item.corrLabel.visible = showCorrLabels && !isBlocked;
         if (isOnPath) {
           item.corrLabelMat.color.setHex(0x6ee7b7);
-          item.corrLabel.scale.set(1.14, 1.14, 1);
+          item.corrLabel.scale.set(-1.14, 1.14, 1);
         } else if (isBridge) {
           item.corrLabelMat.color.setHex(0xfdba74);
-          item.corrLabel.scale.set(1.06, 1.06, 1);
+          item.corrLabel.scale.set(-1.06, 1.06, 1);
         } else {
           item.corrLabelMat.color.setHex(0xffffff);
-          item.corrLabel.scale.set(1.0, 1.0, 1);
+          item.corrLabel.scale.set(-1.0, 1.0, 1);
         }
       }
 
@@ -1563,7 +1479,11 @@ export class BuildingScene3D {
         state.showBaseline &&
         analysis.normalPath.reachable &&
         (!analysis.activePath.reachable ||
-          Math.abs(analysis.activePath.totalTime - analysis.normalPath.totalTime) > 0.5)
+          Math.abs(
+            (analysis.metric === "distance"
+              ? analysis.activePath.totalDistanceM - analysis.normalPath.totalDistanceM
+              : analysis.activePath.totalTimeS - analysis.normalPath.totalTimeS),
+          ) > (analysis.metric === "distance" ? 0.05 : 0.5))
       ) {
         this._renderBaselinePath(analysis.normalPath);
       }
