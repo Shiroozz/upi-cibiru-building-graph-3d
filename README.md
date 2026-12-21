@@ -5,12 +5,6 @@ Proyek **Matematika Diskrit — Aplikasi Pohon (Kelompok 15, Kampus UPI Cibiru)*
 **Judul:**  
 *Pemodelan Graf Berbobot dan Analisis Ketahanan Jalur Mobilisasi Gedung Baru 5 Lantai Kampus UPI Cibiru Menggunakan Algoritma Dijkstra (Shortest Path Tree) dan Algoritma Tarjan*
 
-## Anggota Kelompok 15
-- Gheysar Vattan Firdaus Dalimunthe (`2607775`)
-- Maulana Akbar (`2608319`)
-- Muhammad Syafiq Ghazwani (`2603698`)
-- Aric Rashad (`2606080`)
-
 ## Menjalankan Secara Lokal
 ```bash
 node server.mjs
