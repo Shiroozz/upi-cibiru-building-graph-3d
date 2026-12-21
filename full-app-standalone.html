@@ -1,0 +1,4803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototype 3D — Pemodelan Graf &amp; Jalur Mobilisasi Gedung Baru 5 Lantai (UPI Cibiru)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+/* Smoked Architectural Glassmorphism × RE-Engine Monochrome UI
+ * Preserves exact layout & RE-Engine typography/selection identity,
+ * elevated with true translucent frosted glass surfaces over the 3D canvas.
+ */
+:root {
+  --bg: #080807;
+
+  /* Translucent smoked-glass layers */
+  --glass-surface: linear-gradient(
+    145deg,
+    rgba(28, 28, 26, 0.54) 0%,
+    rgba(13, 13, 12, 0.42) 55%,
+    rgba(20, 20, 18, 0.50) 100%
+  );
+  --glass-bar: linear-gradient(
+    180deg,
+    rgba(26, 26, 24, 0.58) 0%,
+    rgba(12, 12, 11, 0.46) 100%
+  );
+  --glass-sub: rgba(255, 255, 255, 0.045);
+  --glass-sub-deep: rgba(8, 8, 7, 0.36);
+  --glass-hover: rgba(255, 255, 255, 0.09);
+
+  /* Specular borders & RE-Engine inner selection glow */
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-border-subtle: rgba(255, 255, 255, 0.10);
+  --glass-border-strong: rgba(255, 255, 255, 0.28);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.20), inset 1px 0 0 rgba(255, 255, 255, 0.06);
+
+  --select-border: rgba(245, 242, 236, 0.82);
+  --select-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.20) 0%,
+    rgba(255, 255, 255, 0.08) 52%,
+    rgba(255, 255, 255, 0.15) 100%
+  );
+  --select-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 0 14px rgba(255, 255, 255, 0.12),
+    0 4px 16px rgba(0, 0, 0, 0.28);
+
+  --text-bright: #f7f5f0;
+  --text: #e2dfd7;
+  --text-secondary: #b8b3a8;
+  --text-muted: #8b867d;
+
+  /* Semantic tactical accents (restrained glass tint) */
+  --safe: #6ee7b7;
+  --safe-glass: rgba(16, 185, 129, 0.16);
+  --warn: #f0b865;
+  --warn-glass: rgba(234, 152, 55, 0.18);
+  --danger: #f06e6e;
+  --danger-glass: rgba(224, 72, 72, 0.20);
+
+  --font-display: "Barlow Condensed", "DIN Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-sharp: 2px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.hidden {
+  display: none !important;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 1px solid var(--text-bright);
+  outline-offset: 2px;
+}
+
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Primary Smoked Glass Surface */
+.surface {
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sharp);
+  box-shadow: var(--glass-specular), 0 18px 44px rgba(0, 0, 0, 0.48);
+}
+
+/* Top Bar */
+.topbar {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  height: 54px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  z-index: 25;
+  background: var(--glass-bar);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.brand-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sharp);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: var(--text-bright);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.brand h1 {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-bright);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.brand .subtitle {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+/* Mode Tabs — Frosted RE-Engine Category Bar */
+.mode-switch {
+  display: flex;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--glass-border-subtle);
+  padding: 2px;
+  gap: 4px;
+}
+
+.mode-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 5px 13px;
+  border-radius: var(--radius-sharp);
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+
+.mode-tab:hover {
+  color: var(--text-bright);
+  background: var(--glass-hover);
+  border-color: var(--glass-border);
+}
+
+.mode-tab.active {
+  color: #ffffff;
+  background: var(--select-bg);
+  border-color: var(--select-border);
+  box-shadow: var(--select-shadow);
+}
+
+/* Camera Controls */
+.cam-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cam-btn {
+  border: 1px solid var(--glass-border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  padding: 5px 10px;
+  border-radius: var(--radius-sharp);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.cam-btn:hover {
+  color: var(--text-bright);
+  border-color: var(--glass-border-strong);
+  background: var(--glass-hover);
+}
+
+.cam-btn.active,
+.cam-btn[aria-pressed="true"] {
+  color: #ffffff;
+  background: var(--select-bg);
+  border-color: var(--select-border);
+  box-shadow: var(--select-shadow);
+}
+
+.cam-btn.icon-only {
+  padding: 5px 7px;
+}
+
+/* Floating Floor Focus Inspector Bar */
+.floor-bar {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 20;
+  background: var(--glass-bar);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+}
+
+.floor-bar-label {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 0 6px 0 4px;
+}
+
+.floor-pill {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 4px 10px;
+  border-radius: var(--radius-sharp);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.floor-pill:hover {
+  color: var(--text-bright);
+  background: var(--glass-hover);
+  border-color: var(--glass-border);
+}
+
+.floor-pill.active {
+  color: #ffffff;
+  background: var(--select-bg);
+  border-color: var(--select-border);
+  box-shadow: var(--select-shadow);
+}
+
+.tag-in {
+  font-family: var(--font-body);
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  padding: 1px 4px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--text-bright);
+}
+
+/* Side Panels */
+.panel {
+  position: fixed;
+  top: 74px;
+  bottom: 52px;
+  width: 308px;
+  padding: 14px;
+  overflow-y: auto;
+  z-index: 15;
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+.panel-left { left: 10px; }
+.panel-right { right: 10px; }
+
+body.hud-collapsed .panel-left {
+  transform: translateX(-330px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.hud-collapsed .panel-right {
+  transform: translateX(330px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel::-webkit-scrollbar { width: 4px; }
+.panel::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.24);
+  border-radius: 2px;
+}
+
+.panel-section {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--glass-border-subtle);
+}
+
+.panel-section:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-bright);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  margin-bottom: 9px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.section-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+.section-title-row .section-title {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.mini-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: var(--radius-sharp);
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text-bright);
+  border: 1px solid var(--glass-border-strong);
+}
+
+/* Preset buttons — Frosted RE-Engine Selectable Row */
+.preset-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.preset-btn {
+  text-align: left;
+  background: var(--glass-sub);
+  border: 1px solid var(--glass-border-subtle);
+  border-radius: var(--radius-sharp);
+  padding: 8px 10px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: all 0.15s ease;
+}
+
+.preset-btn strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-bright);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  margin-bottom: 2px;
+}
+
+.preset-btn span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.preset-btn:hover {
+  background: var(--glass-hover);
+  border-color: var(--glass-border-strong);
+}
+
+.preset-btn.active {
+  background: var(--select-bg);
+  border: 1px solid var(--select-border);
+  box-shadow: var(--select-shadow);
+}
+
+.preset-btn.active strong { color: #ffffff; font-weight: 600; }
+.preset-btn.active span { color: var(--text); }
+
+.preset-btn.danger.active {
+  border-color: rgba(240, 110, 110, 0.85);
+  background: linear-gradient(180deg, rgba(224, 72, 72, 0.28) 0%, rgba(224, 72, 72, 0.12) 55%, rgba(224, 72, 72, 0.22) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 190, 190, 0.25), inset 0 0 14px rgba(224, 72, 72, 0.18);
+}
+
+/* Vertical Access Switches — Smoked Glass ON / OFF */
+.toggle-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.switch-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--glass-sub);
+  border: 1px solid var(--glass-border-subtle);
+  border-radius: var(--radius-sharp);
+  padding: 7px 9px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text);
+  transition: all 0.15s ease;
+}
+
+.switch-card:hover {
+  border-color: var(--glass-border-strong);
+  background: var(--glass-hover);
+  color: var(--text-bright);
+}
+
+.switch-card input { display: none; }
+
+.switch-card .pill {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  min-width: 34px;
+  height: 18px;
+  border-radius: 1px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--glass-border);
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.switch-card .pill::after {
+  content: "OFF";
+}
+
+.switch-card input:checked + .pill {
+  background: var(--select-bg);
+  border-color: var(--select-border);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 0 8px rgba(255, 255, 255, 0.16);
+}
+
+.switch-card input:checked + .pill::after {
+  content: "ON";
+}
+
+.hint-text {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  margin-bottom: 9px;
+}
+
+.hint-text strong { color: var(--text-bright); font-weight: 500; }
+
+.secondary-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: var(--text-bright);
+  border-radius: var(--radius-sharp);
+  padding: 7px 10px;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.secondary-btn:hover {
+  color: #ffffff;
+  background: var(--select-bg);
+  border-color: var(--select-border);
+  box-shadow: var(--select-shadow);
+}
+.full-width { width: 100%; }
+
+/* Route Selector */
+.route-select-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.field label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.field select {
+  width: 100%;
+  background: rgba(10, 10, 9, 0.58);
+  border: 1px solid var(--glass-border-strong);
+  color: var(--text-bright);
+  border-radius: var(--radius-sharp);
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.field select option,
+.field select optgroup {
+  background: #141412;
+  color: #f2efe9;
+}
+
+.field select:hover {
+  border-color: var(--select-border);
+}
+
+.click-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.click-mode-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.segmented {
+  display: flex;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sharp);
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 3px 9px;
+  border-radius: 1px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.seg-btn:hover { color: var(--text-bright); }
+
+.seg-btn.active {
+  background: var(--select-bg);
+  border-color: var(--select-border);
+  color: #ffffff;
+}
+
+.checkbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  transition: color 0.14s ease;
+}
+
+.check-row:hover { color: #ffffff; }
+
+.check-row input {
+  accent-color: #f2efe9;
+  width: 13px;
+  height: 13px;
+  cursor: pointer;
+}
+
+/* Status Banner — Translucent Smoked Tactical Glass */
+.status-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: var(--radius-sharp);
+  margin-bottom: 14px;
+  border: 1px solid var(--glass-border);
+  border-left-width: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.status-title {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-bright);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.status-desc {
+  font-size: 11px;
+  margin-top: 2px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.status-safe {
+  border-left-color: var(--safe);
+  background: linear-gradient(90deg, var(--safe-glass) 0%, rgba(16, 16, 15, 0.35) 100%);
+}
+.status-safe .status-dot { background: var(--safe); box-shadow: 0 0 8px var(--safe); }
+
+.status-warn {
+  border-left-color: var(--warn);
+  background: linear-gradient(90deg, var(--warn-glass) 0%, rgba(16, 16, 15, 0.35) 100%);
+}
+.status-warn .status-dot { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+
+.status-danger {
+  border-left-color: var(--danger);
+  background: linear-gradient(90deg, var(--danger-glass) 0%, rgba(16, 16, 15, 0.35) 100%);
+}
+.status-danger .status-dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+/* Route Summary Card */
+.route-summary-card {
+  background: var(--glass-sub-deep);
+  border: 1px solid var(--glass-border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-sharp);
+  padding: 10px;
+}
+
+.route-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--glass-border-subtle);
+}
+
+#route-pair-label {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-bright);
+}
+
+.detour-badge {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 1px;
+  border: 1px solid transparent;
+}
+
+.detour-badge.neutral { background: var(--safe-glass); border-color: rgba(110, 231, 183, 0.45); color: var(--safe); }
+.detour-badge.warning { background: var(--warn-glass); border-color: rgba(240, 184, 101, 0.5); color: var(--warn); }
+.detour-badge.critical { background: var(--danger-glass); border-color: rgba(240, 110, 110, 0.6); color: #fecaca; }
+
+.metric-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.metric-box {
+  background: var(--glass-sub);
+  border: 1px solid var(--glass-border-subtle);
+  border-radius: var(--radius-sharp);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.metric-box.muted { opacity: 0.78; }
+
+.metric-label {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+.metric-box strong {
+  font-size: 15px;
+  margin-top: 2px;
+  color: var(--text-bright);
+}
+
+.metric-box small {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.route-block-label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin: 8px 0 4px;
+}
+
+.route-steps,
+.route-streets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-height: 76px;
+  overflow-y: auto;
+}
+
+.step-chip {
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  padding: 2px 6px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--glass-border-subtle);
+  color: var(--text-bright);
+}
+
+.step-chip.stair { border-color: rgba(240, 184, 101, 0.5); color: var(--warn); }
+.step-chip.lift { border-color: rgba(245, 242, 236, 0.5); color: #ffffff; }
+.step-chip.entrance { border-color: rgba(110, 231, 183, 0.5); color: var(--safe); }
+
+.street-chip {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 1px;
+  background: var(--safe-glass);
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  color: var(--safe);
+}
+
+.street-chip.stair {
+  background: var(--warn-glass);
+  border-color: rgba(240, 184, 101, 0.5);
+  color: var(--warn);
+}
+
+.street-chip.lift {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(245, 242, 236, 0.55);
+  color: #ffffff;
+}
+
+.street-guide-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 112px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.street-guide-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  padding: 3px 5px;
+  background: rgba(255, 255, 255, 0.035);
+  border-left: 2px solid rgba(110, 231, 183, 0.5);
+}
+
+.guide-code {
+  font-weight: 600;
+  color: var(--safe);
+  flex-shrink: 0;
+}
+
+.guide-desc {
+  color: var(--text);
+  flex: 1;
+  min-width: 0;
+}
+
+.guide-desc em {
+  font-style: normal;
+  color: var(--text-muted);
+}
+
+.guide-time {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+/* Stats Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.stat-card {
+  background: var(--glass-sub-deep);
+  border: 1px solid var(--glass-border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  border-radius: var(--radius-sharp);
+  padding: 8px;
+  text-align: center;
+}
+
+.stat-val {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-bright);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.stat-lbl {
+  display: block;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.vuln-detail {
+  margin-top: 8px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--glass-sub-deep);
+  border-radius: var(--radius-sharp);
+  padding: 8px 9px;
+  border: 1px solid var(--glass-border-subtle);
+}
+
+.weight-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.weight-list li {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.weight-list li:last-child { border-bottom: none; padding-bottom: 0; }
+
+/* Coloring UI */
+.coloring-mode-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coloring-btn {
+  text-align: left;
+  background: var(--glass-sub);
+  border: 1px solid var(--glass-border-subtle);
+  border-radius: var(--radius-sharp);
+  padding: 9px 10px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: all 0.15s ease;
+}
+
+.coloring-btn:hover {
+  background: var(--glass-hover);
+  border-color: var(--glass-border-strong);
+  color: var(--text-bright);
+}
+
+.coloring-btn.active {
+  background: var(--select-bg);
+  border: 1px solid var(--select-border);
+  box-shadow: var(--select-shadow);
+  color: var(--text-bright);
+}
+
+.coloring-btn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.coloring-btn strong {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-bright);
+}
+.coloring-btn > span {
+  display: block;
+  font-size: 11px;
+  line-height: 1.44;
+  color: var(--text-secondary);
+}
+
+.chi-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid var(--glass-border-strong);
+  color: var(--text-bright);
+  flex-shrink: 0;
+}
+
+.chi-pill.chi-4 {
+  border-color: rgba(240, 184, 101, 0.6);
+  color: var(--warn);
+}
+
+.proof-box {
+  background: var(--glass-sub-deep);
+  border: 1px solid var(--glass-border-subtle);
+  border-left: 2px solid var(--select-border);
+  border-radius: var(--radius-sharp);
+  padding: 9px 10px;
+  font-size: 11.5px;
+  line-height: 1.52;
+  color: var(--text);
+}
+.proof-box strong { color: #ffffff; font-weight: 500; }
+
+.chi-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--select-bg);
+  border: 1px solid var(--select-border);
+  box-shadow: var(--select-shadow);
+  border-radius: var(--radius-sharp);
+  padding: 11px 12px;
+  margin-bottom: 14px;
+}
+
+.chi-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text);
+}
+
+.chi-number {
+  font-size: 21px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  margin-top: 2px;
+}
+
+.bipartite-pill {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  padding: 4px 8px;
+  border-radius: 1px;
+}
+
+.bipartite-pill.yes {
+  background: var(--safe-glass);
+  color: var(--safe);
+  border: 1px solid rgba(110, 231, 183, 0.5);
+}
+
+.bipartite-pill.no {
+  background: var(--warn-glass);
+  color: var(--warn);
+  border: 1px solid rgba(240, 184, 101, 0.55);
+}
+
+.zone-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.zone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--glass-sub-deep);
+  border: 1px solid var(--glass-border-subtle);
+  border-radius: var(--radius-sharp);
+  padding: 7px 10px;
+  font-size: 11.5px;
+}
+
+.zone-row strong {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.zone-row-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zone-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 1px;
+}
+
+/* Bottom Legend Bar — Smoked Glass Strip */
+.legend-bar {
+  position: fixed;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  height: 34px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 15;
+  font-size: 11px;
+  background: var(--glass-bar);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), 0 8px 24px rgba(0, 0, 0, 0.38);
+}
+
+.legend-items {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-x: auto;
+}
+
+.legend-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.sw {
+  width: 9px;
+  height: 9px;
+  border-radius: 1px;
+  display: inline-block;
+}
+.sw-origin { background: #10b981; }
+.sw-target { background: #f59e0b; }
+.sw-path { background: #34d399; }
+.sw-ap { background: #f97316; }
+.sw-block { background: #ef4444; }
+.sw-toilet { background: #14b8a6; }
+.sw-n-room { background: #e2e8f0; }
+.sw-n-lib { background: #38bdf8; }
+.sw-n-lift { background: #3b82f6; }
+
+.controls-tip {
+  color: var(--text-secondary);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Hover Tooltip — Frosted Glass */
+.tooltip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 50;
+  background: rgba(16, 16, 15, 0.72);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--select-border);
+  box-shadow: var(--select-shadow), 0 10px 28px rgba(0, 0, 0, 0.55);
+  color: var(--text-bright);
+  padding: 6px 10px;
+  border-radius: var(--radius-sharp);
+  font-size: 11.5px;
+  transform: translate(14px, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 1200px) {
+  .brand .subtitle, .controls-tip { display: none; }
+  .panel { width: 274px; }
+}
+  </style>
+</head>
+<body>
+<!-- Fullscreen Three.js Canvas Mount -->
+  <main id="canvas-container" aria-label="Visualisasi interaktif gedung 5 lantai 3D"></main>
+
+  <!-- Hover Tooltip -->
+  <div id="tooltip" class="tooltip hidden" role="status" aria-live="polite"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar surface">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M9 17h6"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Jalur Mobilisasi Gedung Baru 5 Lantai — 3D</h1>
+        <p class="subtitle">Pemodelan Graf G=(V,E,w) &bull; Dijkstra (SPT) &amp; Tarjan &bull; Simbol Ruang &amp; Nama Jalan Koridor</p>
+      </div>
+    </div>
+
+    <div class="mode-switch" role="tablist" aria-label="Mode Simulasi">
+      <button class="mode-tab active" role="tab" aria-selected="true" data-app-mode="stress">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+        1. Jalur Mobilisasi &amp; Uji Gangguan
+      </button>
+      <button class="mode-tab" role="tab" aria-selected="false" data-app-mode="graph">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/>
+          <line x1="8.6" y1="7.5" x2="15.4" y2="7.5"/><line x1="7.2" y1="8.7" x2="10.8" y2="15.3"/><line x1="16.8" y1="8.7" x2="13.2" y2="15.3"/>
+        </svg>
+        2. Konsep Pemodelan Graf
+      </button>
+    </div>
+
+    <div class="cam-controls" aria-label="Kontrol Kamera">
+      <button class="cam-btn active" data-cam="isometric">Isometrik</button>
+      <button class="cam-btn" data-cam="top">Denah Atas (PDF)</button>
+      <button class="cam-btn" data-cam="side">Samping</button>
+      <button id="btn-exploded" class="cam-btn toggle-pill-btn" aria-pressed="false" title="Renggangkan jarak antar lantai">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/>
+        </svg>
+        Renggangkan
+      </button>
+      <button id="btn-toggle-hud" class="cam-btn icon-only" aria-label="Sembunyikan atau tampilkan panel kontrol" title="Sembunyikan / Tampilkan Panel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Floor Inspector Bar (Center Top below Topbar) -->
+  <nav class="floor-bar surface" aria-label="Filter Lantai">
+    <span class="floor-bar-label">Lantai:</span>
+    <button class="floor-pill active" data-floor="all">Semua (5 Lt)</button>
+    <button class="floor-pill" data-floor="0">Lt. 1 <em class="tag-in">2 Pintu</em></button>
+    <button class="floor-pill" data-floor="1">Lt. 2</button>
+    <button class="floor-pill" data-floor="2">Lt. 3</button>
+    <button class="floor-pill" data-floor="3">Lt. 4 <em class="tag-in">Perpus</em></button>
+    <button class="floor-pill" data-floor="4">Lt. 5 <em class="tag-in">8 Kls</em></button>
+  </nav>
+
+  <!-- Left Control Panel -->
+  <aside id="panel-left" class="panel panel-left surface" aria-label="Panel Kontrol Simulasi">
+    <!-- STRESS TEST CONTROLS -->
+    <div id="controls-stress">
+      <section class="panel-section">
+        <div class="section-title">Skenario Uji Ketahanan (Preset)</div>
+        <div class="preset-grid">
+          <button class="preset-btn active" data-preset="normal">
+            <strong>1. Mode Normal (Lift + Tangga Aktif)</strong>
+            <span>Rute Pintu Barat (Lt.1) → R506 (Lt.5) via Lift Utara</span>
+          </button>
+          <button class="preset-btn" data-preset="blackout">
+            <strong>2. Mati Listrik / Darurat</strong>
+            <span>Lift Utara &amp; Selatan mati — wajib naik tangga</span>
+          </button>
+          <button class="preset-btn" data-preset="detour">
+            <strong>3. Gangguan Ganda (Memutar Lintas Lantai)</strong>
+            <span>Mati listrik + Blokir koridor kiri &amp; kanan Lt.3</span>
+          </button>
+          <button class="preset-btn danger" data-preset="isolated">
+            <strong>4. Gangguan Ganda (Sayap Terisolasi)</strong>
+            <span>Mati listrik + Tutup Tangga Utara + Blokir Lt.3</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Akses Vertikal (Core Utara &amp; Selatan)</div>
+        <div class="toggle-grid">
+          <label class="switch-card">
+            <span>Lift Utara</span>
+            <input type="checkbox" id="toggle-north-lift" checked />
+            <span class="pill" aria-hidden="true"></span>
+          </label>
+          <label class="switch-card">
+            <span>Lift Selatan</span>
+            <input type="checkbox" id="toggle-south-lift" checked />
+            <span class="pill" aria-hidden="true"></span>
+          </label>
+          <label class="switch-card">
+            <span>Tangga Utara</span>
+            <input type="checkbox" id="toggle-north-stair" checked />
+            <span class="pill" aria-hidden="true"></span>
+          </label>
+          <label class="switch-card">
+            <span>Tangga Selatan</span>
+            <input type="checkbox" id="toggle-south-stair" checked />
+            <span class="pill" aria-hidden="true"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title-row">
+          <span class="section-title">Blokir Koridor Cincin</span>
+          <span id="blocked-count-badge" class="mini-badge">0 diblokir</span>
+        </div>
+        <p class="hint-text">
+          <strong>Klik koridor mana pun di 3D</strong> untuk memasang/melepas barikade. Gunakan tombol <em>Renggangkan</em> atau pilih <em>Lt. 3</em> agar klik lebih presisi.
+        </p>
+        <button id="btn-clear-blocks" class="secondary-btn full-width">Bersihkan Semua Blokir Koridor</button>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Jalur Terpendek (Dijkstra)</div>
+        <div class="route-select-grid">
+          <div class="field">
+            <label for="select-origin">Asal (Hijau)</label>
+            <select id="select-origin"></select>
+          </div>
+          <div class="field">
+            <label for="select-target">Tujuan (Kuning)</label>
+            <select id="select-target"></select>
+          </div>
+        </div>
+        <div class="click-mode-bar">
+          <span class="click-mode-label">Klik ruang/pintu di 3D sebagai:</span>
+          <div class="segmented">
+            <button class="seg-btn active" data-room-pick="origin">Asal</button>
+            <button class="seg-btn" data-room-pick="target">Tujuan</button>
+          </div>
+        </div>
+
+        <div class="checkbox-list">
+          <label class="check-row">
+            <input type="checkbox" id="chk-corridor-labels" checked />
+            <span>Label Simbol Koridor &amp; Simpul (Nama Jalan 3D)</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-vulnerability" checked />
+            <span>Sorot Titik Rawan (AP) &amp; Jembatan Kritis</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-baseline" checked />
+            <span>Rute Normal Pembanding (Biru Putus)</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-spt" />
+            <span>Pohon Jalur Terpendek (SPT)</span>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <!-- KONSEP PEMODELAN GRAF CONTROLS -->
+    <div id="controls-graph" class="hidden">
+      <section class="panel-section">
+        <div class="section-title">Formulasi Graf Mobilisasi G = (V, E, w)</div>
+        <div class="proof-box">
+          <strong>1. Himpunan Simpul (V):</strong> Setiap ruang kelas (<code>R101–R508</code>), <code>PERPUS</code> (Lt.4), toilet (<code>T1–T5</code>), pintu masuk Lt.1 (<code>PB, PS</code>), landing tangga (<code>TU, TS</code>), dan lobi lift (<code>LU, LS</code>) direpresentasikan sebagai simpul.<br/><br/>
+          <strong>2. Himpunan Sisi (E):</strong> Setiap koridor cincin horizontal (<code>K{lt}-{arah}{no}</code>), akses lobi lift (<code>AL</code>), tangga (<code>TGU/TGS</code>), dan poros lift (<code>LFU/LFS</code>) dimodelkan sebagai sisi yang dapat dilalui.<br/><br/>
+          <strong>3. Fungsi Bobot w(e):</strong> Waktu tempuh (detik) &amp; jarak (meter). Tangga <strong>berarah asimetris</strong>: naik <code>22 dtk</code> ≠ turun <code>14 dtk</code>; lift <code>12 dtk + 3 dtk/lt</code>.
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Layer Visualisasi Graf 3D</div>
+        <div class="checkbox-list">
+          <label class="check-row">
+            <input type="checkbox" id="chk-xray" checked />
+            <span>Mode X-Ray Bangunan (Fokus Graf 3D)</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-graph-nodes" checked />
+            <span>Tampilkan Simpul Graf (V)</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-graph-corridors" checked />
+            <span>Sisi Koridor Cincin Horizontal</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-graph-stairs" checked />
+            <span>Sisi Tangga Vertikal (Utara &amp; Selatan)</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-graph-lifts" checked />
+            <span>Sisi Lift Vertikal &amp; Akses Lobi</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-graph-spt" />
+            <span>Overlay Pohon Jalur Terpendek (SPT)</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Konvensi Simbol &amp; Nama Jalan</div>
+        <ul class="weight-list mono">
+          <li><span>K{f}-U1/U2</span><span>Koridor Utara Lt.f</span></li>
+          <li><span>K{f}-B1..B4</span><span>Koridor Barat Lt.f</span></li>
+          <li><span>K{f}-T1..T3</span><span>Koridor Timur Lt.f</span></li>
+          <li><span>K{f}-S1..S3</span><span>Koridor Selatan Lt.f</span></li>
+          <li><span>TGU / TGS</span><span>Tangga Utara / Selatan</span></li>
+          <li><span>LFU / LFS</span><span>Lift Utara / Selatan</span></li>
+        </ul>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Right Live Telemetry Panel -->
+  <aside id="panel-right" class="panel panel-right surface" aria-label="Panel Analitik Graf">
+    <!-- STRESS TEST ANALYTICS -->
+    <div id="analytics-stress">
+      <div id="status-banner" class="status-banner status-safe" role="status">
+        <div class="status-dot" aria-hidden="true"></div>
+        <div>
+          <div id="status-title" class="status-title">GEDUNG AMAN (2-CONNECTED)</div>
+          <div id="status-desc" class="status-desc">Koridor cincin + 2 core Utara–Selatan menjaga konektivitas penuh.</div>
+        </div>
+      </div>
+
+      <section class="panel-section">
+        <div class="section-title">Perbandingan Rute (Aktif vs Normal)</div>
+        <div class="route-summary-card">
+          <div class="route-header">
+            <span id="route-pair-label" class="mono">IN-BARAT → R506</span>
+            <span id="detour-badge" class="detour-badge neutral">1.0× Optimal</span>
+          </div>
+
+          <div class="metric-compare">
+            <div class="metric-box">
+              <span class="metric-label">Waktu Aktif</span>
+              <strong id="metric-active-time" class="mono">0 dtk</strong>
+              <small id="metric-active-dist" class="mono">0 m</small>
+            </div>
+            <div class="metric-box muted">
+              <span class="metric-label">Waktu Normal</span>
+              <strong id="metric-normal-time" class="mono">0 dtk</strong>
+              <small id="metric-normal-dist" class="mono">0 m</small>
+            </div>
+          </div>
+
+          <div class="route-block-label">Lintasan Simpul (Ruang / Pintu / Core):</div>
+          <div id="route-steps-list" class="route-steps"></div>
+
+          <div class="route-block-label">Lintasan Nama Jalan (Simbol Koridor / Akses):</div>
+          <div id="route-streets-list" class="route-streets"></div>
+
+          <div class="route-block-label">Panduan Ruas Jalan (Step-by-Step):</div>
+          <ol id="route-guide-list" class="street-guide-list"></ol>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Ketahanan Struktur Graf (Tarjan)</div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-val mono" id="stat-ap">0</span>
+            <span class="stat-lbl">Titik Rawan (AP)</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val mono" id="stat-bridges">0</span>
+            <span class="stat-lbl">Jembatan Kritis</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val mono" id="stat-isolated">0</span>
+            <span class="stat-lbl">Kelas Terisolasi</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val mono" id="stat-components">1</span>
+            <span class="stat-lbl">Komponen Graf</span>
+          </div>
+        </div>
+        <div id="vulnerability-detail" class="vuln-detail"></div>
+      </section>
+
+      <section class="panel-section compact">
+        <div class="section-title">Bobot Realistis &amp; Struktur Denah</div>
+        <ul class="weight-list mono">
+          <li><span>Lt.1–3 / Lt.4 / Lt.5</span><span>7 Kls / Perpus+5 / 8 Kls</span></li>
+          <li><span>Pintu Masuk Lt.1</span><span>PB (Barat) + PS (Selatan)</span></li>
+          <li><span>Naik / Turun Tangga</span><span>22 dtk / 14 dtk</span></li>
+          <li><span>Lift (tunggu + jalan)</span><span>12 dtk + 3 dtk/lt</span></li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- KONSEP PEMODELAN GRAF ANALYTICS -->
+    <div id="analytics-graph" class="hidden">
+      <div class="chi-hero">
+        <div>
+          <div class="chi-label">Model Matematis Mobilisasi</div>
+          <div class="chi-number mono">G = (V, E, w)</div>
+        </div>
+        <div id="graph-conn-pill" class="bipartite-pill yes">2-CONNECTED</div>
+      </div>
+
+      <section class="panel-section">
+        <div class="section-title">Ukuran Graf Aktif (Real-Time)</div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-val mono" id="gm-vertices">62</span>
+            <span class="stat-lbl">Simpul |V|</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val mono" id="gm-edges">78</span>
+            <span class="stat-lbl">Sisi Fisik |E|</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val mono" id="gm-arcs">210</span>
+            <span class="stat-lbl">Busur Berarah |A|</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val mono" id="gm-spt">61</span>
+            <span class="stat-lbl">Sisi Pohon SPT</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Komposisi Himpunan Simpul (V)</div>
+        <div id="graph-node-legend" class="zone-legend"></div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Struktur Sisi (E) &amp; Derajat Simpul</div>
+        <ul id="graph-edge-breakdown" class="weight-list mono"></ul>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Keterkaitan Algoritma &amp; Aplikasi Pohon</div>
+        <div class="proof-box">
+          <strong>1. Dijkstra → Shortest Path Tree (SPT):</strong> Dari 1 titik asal, Dijkstra membentuk <em>pohon merentang jalur terpendek</em> berisi <code>|V|−1</code> sisi tanpa siklus untuk mobilisasi tercepat.<br/><br/>
+          <strong>2. Tarjan (DFS Tree):</strong> Menelusuri <em>DFS Spanning Tree</em> untuk mendeteksi <strong>Titik Rawan (AP)</strong> &amp; <strong>Jembatan Kritis (Bridge)</strong> ketika koridor atau core vertikal terganggu.
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Bottom Legend Bar -->
+  <footer class="legend-bar surface">
+    <div id="legend-stress" class="legend-items">
+      <span class="legend-chip"><i class="sw sw-origin"></i>Asal / Pintu Masuk Lt.1</span>
+      <span class="legend-chip"><i class="sw sw-target"></i>Tujuan</span>
+      <span class="legend-chip"><i class="sw sw-path"></i>Jalur Terpendek</span>
+      <span class="legend-chip"><i class="sw sw-ap"></i>Titik Rawan / Jembatan</span>
+      <span class="legend-chip"><i class="sw sw-block"></i>Blokir / Terisolasi</span>
+      <span class="legend-chip"><i class="sw sw-toilet"></i>Toilet (Timur)</span>
+    </div>
+    <div id="legend-graph" class="legend-items hidden">
+      <span class="legend-chip"><i class="sw sw-n-room"></i>Simpul Kelas</span>
+      <span class="legend-chip"><i class="sw sw-n-lib"></i>Perpustakaan (Lt.4)</span>
+      <span class="legend-chip"><i class="sw sw-origin"></i>Pintu Masuk (Lt.1)</span>
+      <span class="legend-chip"><i class="sw sw-target"></i>Tangga (↑22s/↓14s)</span>
+      <span class="legend-chip"><i class="sw sw-n-lift"></i>Lift (12s+3s/lt)</span>
+      <span class="legend-chip"><i class="sw sw-toilet"></i>Toilet</span>
+    </div>
+    <div class="controls-tip">Drag: Putar 3D &bull; Scroll: Zoom &bull; Klik Koridor: Blokir/Buka</div>
+  </footer>
+  <script type="module">
+import * as THREE from "https://esm.sh/three@0.186.0";
+import { OrbitControls } from "https://esm.sh/three@0.186.0/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "https://esm.sh/three@0.186.0/examples/jsm/environments/RoomEnvironment.js";
+
+// ==================== 1. GRAPH ENGINE ====================
+/**
+ * Graph Theory & Mobilization Routing Engine — Exact 5-Floor Architectural Model (from LANTAI 1.pdf)
+ *
+ * Focus: Pemodelan Graf Jalur Mobilisasi Gedung Baru 5 Lantai (UPI Cibiru)
+ *  - North Core (-Z center): Tangga Utara (TU) + Lift Utara (LU)
+ *  - South Core (+Z center): Tangga Selatan (TS) + Lift Selatan (LS)
+ *  - East Wing (+X, all 5 floors): 2 Upper Classrooms + TOILET block (T1–T5) + 1 Lower Classroom
+ *  - West Wing (-X, varies per floor matching Pages 1–5 of LANTAI 1.pdf):
+ *      • Lantai 1: 4 Classrooms (R101–R104) + Pintu Masuk Barat (PB) + Pintu Masuk Selatan (PS)
+ *      • Lantai 2: 4 Classrooms (R201–R204)
+ *      • Lantai 3: 4 Classrooms (R301–R304)
+ *      • Lantai 4: PERPUSTAKAAN (besar, sayap barat utara-tengah) + 2 Classrooms (R401–R402) + 3 Timur (R403–R405)
+ *      • Lantai 5: 5 Classrooms Barat (R501–R505, termasuk ruang tengah) + 3 Timur (R506–R508)
+ *
+ * Total: 62 Vertices |V| (34 Classrooms + 1 Perpustakaan + 5 Toilets + 10 Stair Landings + 10 Lift Lobbies + 2 Entrances)
+ * Every vertex (ruang/simpul) and every edge (koridor/tangga/lift) has a unique graph symbol ("Nama Jalan").
+ */
+
+const NUM_FLOORS = 5;
+
+const WEIGHTS = {
+  corridorDist: 10,     // 10m standard corridor segment
+  corridorTime: 8,      // 8s walking (~1.25 m/s)
+  longCorridorDist: 14, // 14m across toilet / mid lobby span
+  longCorridorTime: 11, // 11s
+  shortCorridorDist: 7, // 7m half-span segment (Lt.1 entrance / Lt.5 5-room west wing)
+  shortCorridorTime: 6, // 6s
+  liftAccessDist: 4,    // 4m between stair landing and lift lobby
+  liftAccessTime: 4,    // 4s
+  stairUpTime: 22,      // 22s climbing 1 floor
+  stairDownTime: 14,    // 14s descending 1 floor
+  stairDist: 14,        // 14m stepped path per floor
+  liftWaitTime: 12,     // 12s elevator wait/boarding
+  liftPerFloorTime: 3,  // 3s per floor traveled
+  liftPerFloorDist: 4,  // 4m vertical per floor
+};
+
+// 3D Spatial Layout matching exact aspect ratio of LANTAI 1.pdf (Pages 1–5)
+// Top-down view (+X = East/Right, +Z = South/Bottom, -Z = North/Top, -X = West/Left)
+const LAYOUT = {
+  floorHeight: 3.7,
+  explodedGap: 3.1,
+  baseY: 0.55,
+
+  // Building outer perimeter
+  width: 21.6,      // X: -10.8 to +10.8
+  depth: 26.8,      // Z: -13.4 to +13.4
+
+  // Room & corridor centers
+  westRoomX: -8.1,
+  eastRoomX: 8.1,
+  westCorrX: -5.1,
+  eastCorrX: 5.1,
+  northCorrZ: -8.2,
+  southCorrZ: 8.2,
+
+  // Z positions along West & East wings (North -Z to South +Z)
+  zRow1: -10.5, // Top corner room
+  zRow2: -5.1,  // Upper-mid room
+  zMid: 0.0,    // Center-west (Lt.1 Pintu Barat, Lt.5 R503)
+  zToilet: 2.5, // TOILET block (East mid-lower)
+  zRow3: 5.1,   // Lower-mid room
+  zRow4: 10.5,  // Bottom corner room
+
+  // Lantai 4 Perpustakaan elongated West-North block (spans zRow1 through zMid)
+  perpusCenterZ: -5.2,
+  perpusDepth: 14.4,
+
+  // North & South vertical cores (Stairs on left, Lift on right — exact match to PDF)
+  stairX: -1.65,
+  liftX: 1.55,
+  northCoreZ: -10.8,
+  southCoreZ: 10.8,
+
+  // Lantai 1 Entrances
+  westEntranceX: -10.5,
+  westEntranceZ: 0.0,
+  southEntranceX: 4.5,
+  southEntranceZ: 11.4,
+};
+
+function floorY(floorIdx, exploded = false) {
+  const step = LAYOUT.floorHeight + (exploded ? LAYOUT.explodedGap : 0);
+  return LAYOUT.baseY + floorIdx * step;
+}
+
+function toiletId(floorIdx) {
+  return `T${floorIdx + 1}`;
+}
+
+function stairNorthId(floorIdx) {
+  return `TU${floorIdx + 1}`;
+}
+
+function liftNorthId(floorIdx) {
+  return `LU${floorIdx + 1}`;
+}
+
+function stairSouthId(floorIdx) {
+  return `TS${floorIdx + 1}`;
+}
+
+function liftSouthId(floorIdx) {
+  return `LS${floorIdx + 1}`;
+}
+
+const ENTRANCE_WEST_ID = "PB";
+const ENTRANCE_SOUTH_ID = "PS";
+const PERPUS_ID = "PERPUS";
+
+function edgeKey(a, b) {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+/**
+ * Per-floor room specification matching Pages 1–5 of LANTAI 1.pdf
+ */
+function getFloorSpec(f) {
+  const fl = f + 1;
+
+  // Lantai 4: PERPUSTAKAAN (besar di Barat Utara-Tengah) + 2 kelas Barat-Selatan + 3 kelas Timur
+  if (f === 3) {
+    return {
+      west: [
+        {
+          id: PERPUS_ID,
+          shortLabel: "PERPUS",
+          label: "Perpustakaan (Lt.4 Barat)",
+          isLibrary: true,
+          z: LAYOUT.perpusCenterZ,
+          corrZ: LAYOUT.northCorrZ,
+          boxDepth: LAYOUT.perpusDepth,
+          zMin: LAYOUT.perpusCenterZ - LAYOUT.perpusDepth / 2,
+          zMax: LAYOUT.perpusCenterZ + LAYOUT.perpusDepth / 2,
+        },
+        {
+          id: "R401",
+          shortLabel: "R401",
+          label: "Ruang R401 (Barat-Selatan, Lt.4)",
+          z: LAYOUT.zRow3,
+          corrZ: LAYOUT.zRow3,
+          boxDepth: 4.1,
+          zMin: LAYOUT.zRow3 - 2.05,
+          zMax: LAYOUT.zRow3 + 2.05,
+        },
+        {
+          id: "R402",
+          shortLabel: "R402",
+          label: "Ruang R402 (Barat-Selatan, Lt.4)",
+          z: LAYOUT.zRow4,
+          corrZ: LAYOUT.southCorrZ,
+          boxDepth: 4.1,
+          zMin: LAYOUT.zRow4 - 2.05,
+          zMax: LAYOUT.zRow4 + 2.05,
+        },
+      ],
+      east: [
+        {
+          id: "R403",
+          shortLabel: "R403",
+          label: "Ruang R403 (Timur-Utara, Lt.4)",
+          z: LAYOUT.zRow1,
+          corrZ: LAYOUT.northCorrZ,
+          boxDepth: 4.1,
+          zMin: LAYOUT.zRow1 - 2.05,
+          zMax: LAYOUT.zRow1 + 2.05,
+        },
+        {
+          id: "R404",
+          shortLabel: "R404",
+          label: "Ruang R404 (Timur-Utara, Lt.4)",
+          z: LAYOUT.zRow2,
+          corrZ: LAYOUT.zRow2,
+          boxDepth: 4.1,
+          zMin: LAYOUT.zRow2 - 2.05,
+          zMax: LAYOUT.zRow2 + 2.05,
+        },
+        {
+          id: "R405",
+          shortLabel: "R405",
+          label: "Ruang R405 (Timur-Selatan, Lt.4)",
+          z: LAYOUT.zRow4,
+          corrZ: LAYOUT.southCorrZ,
+          boxDepth: 4.1,
+          zMin: LAYOUT.zRow4 - 2.05,
+          zMax: LAYOUT.zRow4 + 2.05,
+        },
+      ],
+    };
+  }
+
+  // Lantai 5: 5 Kelas di Sayap Barat (termasuk ruang tengah) + 3 Kelas di Sayap Timur
+  if (f === 4) {
+    const westPositions = [
+      { id: "R501", z: -10.5, corrZ: LAYOUT.northCorrZ, desc: "Barat-Utara 1" },
+      { id: "R502", z: -5.25, corrZ: -5.25, desc: "Barat-Utara 2" },
+      { id: "R503", z: 0.0, corrZ: 0.0, desc: "Barat-Tengah 3" },
+      { id: "R504", z: 5.25, corrZ: 5.25, desc: "Barat-Selatan 4" },
+      { id: "R505", z: 10.5, corrZ: LAYOUT.southCorrZ, desc: "Barat-Selatan 5" },
+    ];
+    return {
+      west: westPositions.map((r) => ({
+        id: r.id,
+        shortLabel: r.id,
+        label: `Ruang ${r.id} (${r.desc}, Lt.5)`,
+        z: r.z,
+        corrZ: r.corrZ,
+        boxDepth: 3.9,
+        zMin: r.z - 1.95,
+        zMax: r.z + 1.95,
+      })),
+      east: [
+        {
+          id: "R506",
+          shortLabel: "R506",
+          label: "Ruang R506 (Timur-Utara, Lt.5)",
+          z: LAYOUT.zRow1,
+          corrZ: LAYOUT.northCorrZ,
+          boxDepth: 4.1,
+          zMin: LAYOUT.zRow1 - 2.05,
+          zMax: LAYOUT.zRow1 + 2.05,
+        },
+        {
+          id: "R507",
+          shortLabel: "R507",
+          label: "Ruang R507 (Timur-Utara, Lt.5)",
+          z: LAYOUT.zRow2,
+          corrZ: LAYOUT.zRow2,
+          boxDepth: 4.1,
+          zMin: LAYOUT.zRow2 - 2.05,
+          zMax: LAYOUT.zRow2 + 2.05,
+        },
+        {
+          id: "R508",
+          shortLabel: "R508",
+          label: "Ruang R508 (Timur-Selatan, Lt.5)",
+          z: LAYOUT.zRow4,
+          corrZ: LAYOUT.southCorrZ,
+          boxDepth: 4.1,
+          zMin: LAYOUT.zRow4 - 2.05,
+          zMax: LAYOUT.zRow4 + 2.05,
+        },
+      ],
+    };
+  }
+
+  // Lantai 1, 2, 3: 4 Kelas Barat + 3 Kelas Timur
+  return {
+    west: [
+      { id: `R${fl}01`, shortLabel: `R${fl}01`, label: `Ruang R${fl}01 (Barat-Utara 1, Lt.${fl})`, z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow1 - 2.05, zMax: LAYOUT.zRow1 + 2.05 },
+      { id: `R${fl}02`, shortLabel: `R${fl}02`, label: `Ruang R${fl}02 (Barat-Utara 2, Lt.${fl})`, z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1, zMin: LAYOUT.zRow2 - 2.05, zMax: LAYOUT.zRow2 + 2.05 },
+      { id: `R${fl}03`, shortLabel: `R${fl}03`, label: `Ruang R${fl}03 (Barat-Selatan 3, Lt.${fl})`, z: LAYOUT.zRow3, corrZ: LAYOUT.zRow3, boxDepth: 4.1, zMin: LAYOUT.zRow3 - 2.05, zMax: LAYOUT.zRow3 + 2.05 },
+      { id: `R${fl}04`, shortLabel: `R${fl}04`, label: `Ruang R${fl}04 (Barat-Selatan 4, Lt.${fl})`, z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow4 - 2.05, zMax: LAYOUT.zRow4 + 2.05 },
+    ],
+    east: [
+      { id: `R${fl}05`, shortLabel: `R${fl}05`, label: `Ruang R${fl}05 (Timur-Utara 5, Lt.${fl})`, z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow1 - 2.05, zMax: LAYOUT.zRow1 + 2.05 },
+      { id: `R${fl}06`, shortLabel: `R${fl}06`, label: `Ruang R${fl}06 (Timur-Utara 6, Lt.${fl})`, z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1, zMin: LAYOUT.zRow2 - 2.05, zMax: LAYOUT.zRow2 + 2.05 },
+      { id: `R${fl}07`, shortLabel: `R${fl}07`, label: `Ruang R${fl}07 (Timur-Selatan 7, Lt.${fl})`, z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow4 - 2.05, zMax: LAYOUT.zRow4 + 2.05 },
+    ],
+  };
+}
+
+/**
+ * Builds the 5-story architectural node registry and labeled perimeter ring corridor segments.
+ */
+function createBuildingModel() {
+  const nodes = new Map();
+  const roomsByFloor = Array.from({ length: NUM_FLOORS }, () => []);
+  const corridorSegments = [];
+
+  for (let f = 0; f < NUM_FLOORS; f++) {
+    const fl = f + 1;
+    const y = floorY(f, false);
+    const spec = getFloorSpec(f);
+
+    // Register West Wing rooms
+    for (const r of spec.west) {
+      const node = {
+        id: r.id,
+        label: r.label,
+        shortLabel: r.shortLabel,
+        type: "room",
+        isLibrary: Boolean(r.isLibrary),
+        wing: "west",
+        floor: f,
+        boxDepth: r.boxDepth,
+        zMin: r.zMin,
+        zMax: r.zMax,
+        pos: { x: LAYOUT.westCorrX, y, z: r.corrZ },
+        roomCenter: { x: LAYOUT.westRoomX, y: y + 1.35, z: r.z },
+      };
+      nodes.set(r.id, node);
+      roomsByFloor[f].push(node);
+    }
+
+    // Register East Wing rooms
+    for (const r of spec.east) {
+      const node = {
+        id: r.id,
+        label: r.label,
+        shortLabel: r.shortLabel,
+        type: "room",
+        isLibrary: false,
+        wing: "east",
+        floor: f,
+        boxDepth: r.boxDepth,
+        zMin: r.zMin,
+        zMax: r.zMax,
+        pos: { x: LAYOUT.eastCorrX, y, z: r.corrZ },
+        roomCenter: { x: LAYOUT.eastRoomX, y: y + 1.35, z: r.z },
+      };
+      nodes.set(r.id, node);
+      roomsByFloor[f].push(node);
+    }
+
+    // Toilet block on East mid-lower side (every floor)
+    const tId = toiletId(f);
+    nodes.set(tId, {
+      id: tId,
+      label: `Toilet Lt.${fl} (${tId})`,
+      shortLabel: tId,
+      type: "toilet",
+      wing: "east",
+      floor: f,
+      pos: { x: LAYOUT.eastCorrX, y, z: LAYOUT.zToilet },
+      roomCenter: { x: LAYOUT.eastRoomX, y: y + 1.35, z: LAYOUT.zToilet },
+    });
+
+    // North Core: Tangga Utara (TU) + Lift Utara (LU)
+    nodes.set(stairNorthId(f), {
+      id: stairNorthId(f),
+      label: `Tangga Utara Lt.${fl} (${stairNorthId(f)})`,
+      shortLabel: stairNorthId(f),
+      type: "stair",
+      side: "north",
+      floor: f,
+      pos: { x: LAYOUT.stairX, y, z: LAYOUT.northCorrZ },
+      shaftCenter: { x: LAYOUT.stairX, y, z: LAYOUT.northCoreZ },
+    });
+    nodes.set(liftNorthId(f), {
+      id: liftNorthId(f),
+      label: `Lift Utara Lt.${fl} (${liftNorthId(f)})`,
+      shortLabel: liftNorthId(f),
+      type: "lift",
+      side: "north",
+      floor: f,
+      pos: { x: LAYOUT.liftX, y, z: LAYOUT.northCorrZ },
+      shaftCenter: { x: LAYOUT.liftX, y, z: LAYOUT.northCoreZ },
+    });
+
+    // South Core: Tangga Selatan (TS) + Lift Selatan (LS)
+    nodes.set(stairSouthId(f), {
+      id: stairSouthId(f),
+      label: `Tangga Selatan Lt.${fl} (${stairSouthId(f)})`,
+      shortLabel: stairSouthId(f),
+      type: "stair",
+      side: "south",
+      floor: f,
+      pos: { x: LAYOUT.stairX, y, z: LAYOUT.southCorrZ },
+      shaftCenter: { x: LAYOUT.stairX, y, z: LAYOUT.southCoreZ },
+    });
+    nodes.set(liftSouthId(f), {
+      id: liftSouthId(f),
+      label: `Lift Selatan Lt.${fl} (${liftSouthId(f)})`,
+      shortLabel: liftSouthId(f),
+      type: "lift",
+      side: "south",
+      floor: f,
+      pos: { x: LAYOUT.liftX, y, z: LAYOUT.southCorrZ },
+      shaftCenter: { x: LAYOUT.liftX, y, z: LAYOUT.southCoreZ },
+    });
+
+    // Lantai 1 Unique Entrances (Page 1 of LANTAI 1.pdf)
+    if (f === 0) {
+      nodes.set(ENTRANCE_WEST_ID, {
+        id: ENTRANCE_WEST_ID,
+        label: "Pintu Masuk Barat Lt.1 (PB)",
+        shortLabel: "PB",
+        type: "entrance",
+        side: "west",
+        floor: 0,
+        pos: { x: LAYOUT.westCorrX, y, z: LAYOUT.zMid },
+        doorPos: { x: LAYOUT.westEntranceX, y, z: LAYOUT.westEntranceZ },
+      });
+      nodes.set(ENTRANCE_SOUTH_ID, {
+        id: ENTRANCE_SOUTH_ID,
+        label: "Pintu Masuk Selatan Lt.1 (PS)",
+        shortLabel: "PS",
+        type: "entrance",
+        side: "south",
+        floor: 0,
+        pos: { x: LAYOUT.southEntranceX, y, z: LAYOUT.southCorrZ },
+        doorPos: { x: LAYOUT.southEntranceX, y, z: LAYOUT.southEntranceZ },
+      });
+    }
+
+    // --- Perimeter Ring Corridor Segments with Unique Street Symbols ("Nama Jalan") ---
+    const pushSeg = (code, streetName, a, b, dist, time) => {
+      const nA = nodes.get(a);
+      const nB = nodes.get(b);
+      corridorSegments.push({
+        key: edgeKey(a, b),
+        code,
+        streetName,
+        a,
+        b,
+        floor: f,
+        dist,
+        time,
+        label: `${code} · ${streetName} (${nA.shortLabel} ↔ ${nB.shortLabel})`,
+      });
+    };
+
+    const firstWest = spec.west[0].id;
+    const lastWest = spec.west[spec.west.length - 1].id;
+    const firstEast = spec.east[0].id;
+    const secondEast = spec.east[1].id;
+    const lastEast = spec.east[spec.east.length - 1].id;
+
+    // 1. North corridor (Utara): firstWest -- TU -- firstEast
+    pushSeg(`K${fl}-U1`, `Jl. Utara Barat Lt.${fl}`, firstWest, stairNorthId(f), WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+    pushSeg(`K${fl}-U2`, `Jl. Utara Timur Lt.${fl}`, stairNorthId(f), firstEast, WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+
+    // 2. West corridor (Barat): varies per floor!
+    if (f === 0) {
+      // Lantai 1: R101 -- R102 -- PB -- R103 -- R104
+      pushSeg("K1-B1", "Jl. Barat 1 Lt.1", "R101", "R102", WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+      pushSeg("K1-B2", "Jl. Barat Pintu-U Lt.1", "R102", ENTRANCE_WEST_ID, WEIGHTS.shortCorridorDist, WEIGHTS.shortCorridorTime);
+      pushSeg("K1-B3", "Jl. Barat Pintu-S Lt.1", ENTRANCE_WEST_ID, "R103", WEIGHTS.shortCorridorDist, WEIGHTS.shortCorridorTime);
+      pushSeg("K1-B4", "Jl. Barat 4 Lt.1", "R103", "R104", WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+    } else if (f === 3) {
+      // Lantai 4: PERPUS -- R401 -- R402
+      pushSeg("K4-B1", "Jl. Perpustakaan Lt.4", PERPUS_ID, "R401", WEIGHTS.longCorridorDist, WEIGHTS.longCorridorTime);
+      pushSeg("K4-B2", "Jl. Barat Selatan Lt.4", "R401", "R402", WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+    } else if (f === 4) {
+      // Lantai 5: R501 -- R502 -- R503 -- R504 -- R505 (5 rooms on West Wing!)
+      pushSeg("K5-B1", "Jl. Barat 1 Lt.5", "R501", "R502", WEIGHTS.shortCorridorDist, WEIGHTS.shortCorridorTime);
+      pushSeg("K5-B2", "Jl. Barat 2 Lt.5", "R502", "R503", WEIGHTS.shortCorridorDist, WEIGHTS.shortCorridorTime);
+      pushSeg("K5-B3", "Jl. Barat 3 Lt.5", "R503", "R504", WEIGHTS.shortCorridorDist, WEIGHTS.shortCorridorTime);
+      pushSeg("K5-B4", "Jl. Barat 4 Lt.5", "R504", "R505", WEIGHTS.shortCorridorDist, WEIGHTS.shortCorridorTime);
+    } else {
+      // Lantai 2 & 3: R*01 -- R*02 -- R*03 -- R*04
+      pushSeg(`K${fl}-B1`, `Jl. Barat 1 Lt.${fl}`, `R${fl}01`, `R${fl}02`, WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+      pushSeg(`K${fl}-B2`, `Jl. Barat Tengah Lt.${fl}`, `R${fl}02`, `R${fl}03`, WEIGHTS.longCorridorDist, WEIGHTS.longCorridorTime);
+      pushSeg(`K${fl}-B3`, `Jl. Barat 3 Lt.${fl}`, `R${fl}03`, `R${fl}04`, WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+    }
+
+    // 3. East corridor (Timur): firstEast -- secondEast -- Toilet -- lastEast
+    pushSeg(`K${fl}-T1`, `Jl. Timur 1 Lt.${fl}`, firstEast, secondEast, WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+    pushSeg(`K${fl}-T2`, `Jl. Timur Toilet-U Lt.${fl}`, secondEast, tId, WEIGHTS.longCorridorDist, WEIGHTS.longCorridorTime);
+    pushSeg(`K${fl}-T3`, `Jl. Timur Toilet-S Lt.${fl}`, tId, lastEast, WEIGHTS.longCorridorDist, WEIGHTS.longCorridorTime);
+
+    // 4. South corridor (Selatan): lastWest -- TS -- (Lt.1: PS) -- lastEast
+    pushSeg(`K${fl}-S1`, `Jl. Selatan Barat Lt.${fl}`, lastWest, stairSouthId(f), WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+    if (f === 0) {
+      pushSeg("K1-S2", "Jl. Selatan Pintu-B Lt.1", stairSouthId(0), ENTRANCE_SOUTH_ID, 7, 6);
+      pushSeg("K1-S3", "Jl. Selatan Pintu-T Lt.1", ENTRANCE_SOUTH_ID, lastEast, 6, 5);
+    } else {
+      pushSeg(`K${fl}-S2`, `Jl. Selatan Timur Lt.${fl}`, stairSouthId(f), lastEast, WEIGHTS.corridorDist, WEIGHTS.corridorTime);
+    }
+  }
+
+  const allRooms = roomsByFloor.flat();
+  const corridorByKey = new Map(corridorSegments.map((s) => [s.key, s]));
+
+  return { nodes, roomsByFloor, allRooms, corridorSegments, corridorByKey };
+}
+
+/**
+ * Builds active directed (Dijkstra) and undirected (Tarjan) graphs for the current failure state.
+ * Every edge carries `code` (graph street symbol) and `streetName` (human-readable route label).
+ */
+function buildActiveGraphs(model, state) {
+  const directedAdj = new Map();
+  const undirectedAdj = new Map();
+  const activeNodeIds = new Set();
+
+  const addNode = (id) => {
+    activeNodeIds.add(id);
+    if (!directedAdj.has(id)) directedAdj.set(id, []);
+    if (!undirectedAdj.has(id)) undirectedAdj.set(id, []);
+  };
+
+  for (const r of model.allRooms) addNode(r.id);
+  for (let f = 0; f < NUM_FLOORS; f++) {
+    addNode(toiletId(f));
+    addNode(stairNorthId(f));
+    addNode(stairSouthId(f));
+    if (state.northLiftOn) addNode(liftNorthId(f));
+    if (state.southLiftOn) addNode(liftSouthId(f));
+  }
+  addNode(ENTRANCE_WEST_ID);
+  addNode(ENTRANCE_SOUTH_ID);
+
+  const addDirected = (from, to, time, dist, kind, meta = {}) => {
+    if (!activeNodeIds.has(from) || !activeNodeIds.has(to)) return;
+    directedAdj.get(from).push({ to, time, dist, kind, ...meta });
+  };
+
+  const addUndirected = (a, b, kind) => {
+    if (!activeNodeIds.has(a) || !activeNodeIds.has(b)) return;
+    const k = edgeKey(a, b);
+    undirectedAdj.get(a).push({ to: b, key: k, kind });
+    undirectedAdj.get(b).push({ to: a, key: k, kind });
+  };
+
+  // 1. Horizontal perimeter ring corridors (minus user-blocked segments)
+  for (const seg of model.corridorSegments) {
+    if (state.blockedCorridors.has(seg.key)) continue;
+    const meta = { key: seg.key, code: seg.code, streetName: seg.streetName };
+    addDirected(seg.a, seg.b, seg.time, seg.dist, "corridor", meta);
+    addDirected(seg.b, seg.a, seg.time, seg.dist, "corridor", meta);
+    addUndirected(seg.a, seg.b, "corridor");
+  }
+
+  // 2. Lift lobby access (TU <-> LU, TS <-> LS)
+  for (let f = 0; f < NUM_FLOORS; f++) {
+    const fl = f + 1;
+    if (state.northLiftOn) {
+      const meta = { code: `AL${fl}-U`, streetName: `Akses Lobi Lift Utara Lt.${fl}` };
+      addDirected(stairNorthId(f), liftNorthId(f), WEIGHTS.liftAccessTime, WEIGHTS.liftAccessDist, "lift-access", meta);
+      addDirected(liftNorthId(f), stairNorthId(f), WEIGHTS.liftAccessTime, WEIGHTS.liftAccessDist, "lift-access", meta);
+      addUndirected(stairNorthId(f), liftNorthId(f), "lift-access");
+    }
+    if (state.southLiftOn) {
+      const meta = { code: `AL${fl}-S`, streetName: `Akses Lobi Lift Selatan Lt.${fl}` };
+      addDirected(stairSouthId(f), liftSouthId(f), WEIGHTS.liftAccessTime, WEIGHTS.liftAccessDist, "lift-access", meta);
+      addDirected(liftSouthId(f), stairSouthId(f), WEIGHTS.liftAccessTime, WEIGHTS.liftAccessDist, "lift-access", meta);
+      addUndirected(stairSouthId(f), liftSouthId(f), "lift-access");
+    }
+  }
+
+  // 3. Vertical Stairwells (North & South, asymmetric up/down weights)
+  for (let f = 0; f < NUM_FLOORS - 1; f++) {
+    const flA = f + 1;
+    const flB = f + 2;
+    if (state.northStairOn) {
+      const a = stairNorthId(f);
+      const b = stairNorthId(f + 1);
+      addDirected(a, b, WEIGHTS.stairUpTime, WEIGHTS.stairDist, "stair-up", {
+        side: "north", fromFloor: f, toFloor: f + 1,
+        code: `TGU(${flA}↑${flB})`, streetName: `Tangga Utara Naik Lt.${flA}→Lt.${flB}`,
+      });
+      addDirected(b, a, WEIGHTS.stairDownTime, WEIGHTS.stairDist, "stair-down", {
+        side: "north", fromFloor: f + 1, toFloor: f,
+        code: `TGU(${flB}↓${flA})`, streetName: `Tangga Utara Turun Lt.${flB}→Lt.${flA}`,
+      });
+      addUndirected(a, b, "stair");
+    }
+    if (state.southStairOn) {
+      const a = stairSouthId(f);
+      const b = stairSouthId(f + 1);
+      addDirected(a, b, WEIGHTS.stairUpTime, WEIGHTS.stairDist, "stair-up", {
+        side: "south", fromFloor: f, toFloor: f + 1,
+        code: `TGS(${flA}↑${flB})`, streetName: `Tangga Selatan Naik Lt.${flA}→Lt.${flB}`,
+      });
+      addDirected(b, a, WEIGHTS.stairDownTime, WEIGHTS.stairDist, "stair-down", {
+        side: "south", fromFloor: f + 1, toFloor: f,
+        code: `TGS(${flB}↓${flA})`, streetName: `Tangga Selatan Turun Lt.${flB}→Lt.${flA}`,
+      });
+      addUndirected(a, b, "stair");
+    }
+  }
+
+  // 4. Vertical Elevators (North & South)
+  for (let f = 0; f < NUM_FLOORS; f++) {
+    for (let g = 0; g < NUM_FLOORS; g++) {
+      if (f === g) continue;
+      const diff = Math.abs(g - f);
+      const time = WEIGHTS.liftWaitTime + diff * WEIGHTS.liftPerFloorTime;
+      const dist = diff * WEIGHTS.liftPerFloorDist;
+      const arrow = g > f ? "↑" : "↓";
+      if (state.northLiftOn) {
+        addDirected(liftNorthId(f), liftNorthId(g), time, dist, "lift-ride", {
+          side: "north", fromFloor: f, toFloor: g,
+          code: `LFU(${f + 1}${arrow}${g + 1})`, streetName: `Lift Utara Lt.${f + 1}→Lt.${g + 1}`,
+        });
+      }
+      if (state.southLiftOn) {
+        addDirected(liftSouthId(f), liftSouthId(g), time, dist, "lift-ride", {
+          side: "south", fromFloor: f, toFloor: g,
+          code: `LFS(${f + 1}${arrow}${g + 1})`, streetName: `Lift Selatan Lt.${f + 1}→Lt.${g + 1}`,
+        });
+      }
+    }
+    if (f < NUM_FLOORS - 1) {
+      if (state.northLiftOn) addUndirected(liftNorthId(f), liftNorthId(f + 1), "lift-shaft");
+      if (state.southLiftOn) addUndirected(liftSouthId(f), liftSouthId(f + 1), "lift-shaft");
+    }
+  }
+
+  return { directedAdj, undirectedAdj, activeNodeIds };
+}
+
+/**
+ * Directed Dijkstra from `sourceId`
+ */
+function runDijkstra(directedAdj, sourceId) {
+  const distTime = new Map();
+  const distMeters = new Map();
+  const prev = new Map();
+  const visited = new Set();
+
+  for (const id of directedAdj.keys()) {
+    distTime.set(id, Infinity);
+    distMeters.set(id, Infinity);
+  }
+  if (!directedAdj.has(sourceId)) {
+    return { distTime, distMeters, prev, sptEdges: [] };
+  }
+
+  distTime.set(sourceId, 0);
+  distMeters.set(sourceId, 0);
+
+  while (true) {
+    let u = null;
+    let best = Infinity;
+    for (const [id, d] of distTime.entries()) {
+      if (!visited.has(id) && d < best) {
+        best = d;
+        u = id;
+      }
+    }
+    if (u === null) break;
+    visited.add(u);
+
+    for (const edge of directedAdj.get(u) || []) {
+      if (visited.has(edge.to)) continue;
+      const candTime = best + edge.time;
+      const candDist = distMeters.get(u) + edge.dist;
+      if (candTime < distTime.get(edge.to) - 1e-9) {
+        distTime.set(edge.to, candTime);
+        distMeters.set(edge.to, candDist);
+        prev.set(edge.to, { from: u, edge });
+      }
+    }
+  }
+
+  const sptEdges = [];
+  for (const [to, info] of prev.entries()) {
+    sptEdges.push({ from: info.from, to, edge: info.edge });
+  }
+
+  return { distTime, distMeters, prev, sptEdges };
+}
+
+function reconstructPath(dijkstraResult, sourceId, targetId) {
+  const totalTime = dijkstraResult.distTime.get(targetId);
+  if (totalTime === undefined || !Number.isFinite(totalTime)) {
+    return { reachable: false, nodes: [], steps: [], edgeCodes: [], totalTime: Infinity, totalDist: Infinity };
+  }
+
+  const nodes = [targetId];
+  const steps = [];
+  let curr = targetId;
+  while (curr !== sourceId) {
+    const p = dijkstraResult.prev.get(curr);
+    if (!p) break;
+    steps.push({ from: p.from, to: curr, ...p.edge });
+    nodes.push(p.from);
+    curr = p.from;
+  }
+  nodes.reverse();
+  steps.reverse();
+
+  return {
+    reachable: true,
+    nodes,
+    steps,
+    edgeCodes: steps.map((s) => s.code).filter(Boolean),
+    totalTime,
+    totalDist: dijkstraResult.distMeters.get(targetId),
+  };
+}
+
+/**
+ * Tarjan's Algorithm for Articulation Points (Cut Vertices), Bridges (Cut Edges),
+ * and Connected Components — anchored to the ground-floor entrances component.
+ */
+function analyzeResilience(undirectedAdj, model) {
+  const disc = new Map();
+  const low = new Map();
+  const parent = new Map();
+  const articulationPoints = new Set();
+  const bridges = new Set();
+  const components = [];
+  let timer = 0;
+
+  function dfs(u, comp) {
+    disc.set(u, timer);
+    low.set(u, timer);
+    timer++;
+    comp.push(u);
+
+    let children = 0;
+    for (const { to: v, key } of undirectedAdj.get(u) || []) {
+      if (!disc.has(v)) {
+        children++;
+        parent.set(v, u);
+        dfs(v, comp);
+
+        low.set(u, Math.min(low.get(u), low.get(v)));
+        if (!parent.has(u) && children > 1) articulationPoints.add(u);
+        if (parent.has(u) && low.get(v) >= disc.get(u)) articulationPoints.add(u);
+        if (low.get(v) > disc.get(u)) bridges.add(key);
+      } else if (v !== parent.get(u)) {
+        low.set(u, Math.min(low.get(u), disc.get(v)));
+      }
+    }
+  }
+
+  for (const id of undirectedAdj.keys()) {
+    if (!disc.has(id)) {
+      const comp = [];
+      dfs(id, comp);
+      components.push(comp);
+    }
+  }
+
+  const scoreComp = (comp) => {
+    const hasEnt = comp.includes(ENTRANCE_WEST_ID) || comp.includes(ENTRANCE_SOUTH_ID) ? 1000 : 0;
+    const roomCount = comp.filter((id) => model.nodes.get(id)?.type === "room").length;
+    return hasEnt + roomCount;
+  };
+  components.sort((a, b) => scoreComp(b) - scoreComp(a));
+
+  const mainComponent = new Set(components[0] || []);
+  const isolatedRooms = new Set();
+  for (let i = 1; i < components.length; i++) {
+    for (const id of components[i]) {
+      if (model.nodes.get(id)?.type === "room") {
+        isolatedRooms.add(id);
+      }
+    }
+  }
+
+  const activeComponents = components.filter((c) =>
+    c.some((id) => {
+      const t = model.nodes.get(id)?.type;
+      return t === "room" || t === "entrance";
+    }),
+  );
+
+  return {
+    articulationPoints,
+    bridges,
+    components: activeComponents,
+    mainComponent,
+    isolatedRooms,
+  };
+}
+
+/**
+ * Computes formal mathematical properties of the mobilization graph G = (V, E, w)
+ * for the "Konsep Pemodelan Graf" inspection mode.
+ */
+function computeGraphModelStats(model, active, resilience, dijkstraActive) {
+  const counts = {
+    classrooms: 0,
+    library: 0,
+    toilets: 0,
+    stairs: 0,
+    lifts: 0,
+    entrances: 0,
+  };
+
+  for (const id of active.activeNodeIds) {
+    const n = model.nodes.get(id);
+    if (!n) continue;
+    if (n.type === "room") {
+      if (n.isLibrary) counts.library++;
+      else counts.classrooms++;
+    } else if (n.type === "toilet") counts.toilets++;
+    else if (n.type === "stair") counts.stairs++;
+    else if (n.type === "lift") counts.lifts++;
+    else if (n.type === "entrance") counts.entrances++;
+  }
+
+  // Count unique undirected edges & degrees
+  const uniqueUndirected = new Set();
+  const edgeKinds = { corridor: 0, liftAccess: 0, stair: 0, liftShaft: 0 };
+  let degreeSum = 0;
+  let minDegree = Infinity;
+  let maxDegree = 0;
+
+  for (const [u, neighbors] of active.undirectedAdj.entries()) {
+    const deg = neighbors.length;
+    degreeSum += deg;
+    if (deg < minDegree) minDegree = deg;
+    if (deg > maxDegree) maxDegree = deg;
+    for (const nb of neighbors) {
+      if (!uniqueUndirected.has(nb.key)) {
+        uniqueUndirected.add(nb.key);
+        if (nb.kind === "corridor") edgeKinds.corridor++;
+        else if (nb.kind === "lift-access") edgeKinds.liftAccess++;
+        else if (nb.kind === "stair") edgeKinds.stair++;
+        else if (nb.kind === "lift-shaft") edgeKinds.liftShaft++;
+      }
+    }
+  }
+
+  // Count directed arcs in Dijkstra graph (asymmetric stair weights + multi-floor lift arcs)
+  let directedArcCount = 0;
+  let liftArcCount = 0;
+  let stairArcCount = 0;
+  for (const edges of active.directedAdj.values()) {
+    directedArcCount += edges.length;
+    for (const e of edges) {
+      if (e.kind === "lift-ride") liftArcCount++;
+      else if (e.kind === "stair-up" || e.kind === "stair-down") stairArcCount++;
+    }
+  }
+
+  const vertexCount = active.activeNodeIds.size;
+  const undirectedEdgeCount = uniqueUndirected.size;
+  const avgDegree = vertexCount > 0 ? degreeSum / vertexCount : 0;
+
+  return {
+    vertexCount,
+    undirectedEdgeCount,
+    directedArcCount,
+    counts,
+    edgeKinds,
+    liftArcCount,
+    stairArcCount,
+    avgDegree,
+    minDegree: Number.isFinite(minDegree) ? minDegree : 0,
+    maxDegree,
+    sptEdgeCount: dijkstraActive.sptEdges.length,
+    isConnected: resilience.components.length === 1,
+    is2EdgeConnected: resilience.components.length === 1 && resilience.bridges.size === 0,
+    is2VertexConnected: resilience.components.length === 1 && resilience.articulationPoints.size === 0,
+  };
+}
+
+function evaluateBuildingState(model, state) {
+  const active = buildActiveGraphs(model, state);
+  const dijkstraActive = runDijkstra(active.directedAdj, state.originId);
+  const activePath = reconstructPath(dijkstraActive, state.originId, state.targetId);
+  const resilience = analyzeResilience(active.undirectedAdj, model);
+  const graphStats = computeGraphModelStats(model, active, resilience, dijkstraActive);
+
+  const normalState = {
+    northLiftOn: true,
+    southLiftOn: true,
+    northStairOn: true,
+    southStairOn: true,
+    blockedCorridors: new Set(),
+  };
+  const normal = buildActiveGraphs(model, normalState);
+  const dijkstraNormal = runDijkstra(normal.directedAdj, state.originId);
+  const normalPath = reconstructPath(dijkstraNormal, state.originId, state.targetId);
+
+  const detourTimeRatio =
+    activePath.reachable && normalPath.reachable && normalPath.totalTime > 0
+      ? activePath.totalTime / normalPath.totalTime
+      : null;
+
+  return {
+    active,
+    dijkstraActive,
+    activePath,
+    normalPath,
+    detourTimeRatio,
+    resilience,
+    graphStats,
+    totalRooms: model.allRooms.length,
+  };
+}
+
+// ==================== 2. THREE.JS r186 SCENE ====================
+/**
+ * Three.js (r186) Interactive 3D Architectural Visualization
+ * Exact 5-Story Ring Floor Plan from LANTAI 1.pdf:
+ *  - Lantai 1: 7 Classrooms + Toilet + North/South (Tangga + Lift) + 2 Entrances (Barat & Selatan)
+ *  - Lantai 2–5: Same perimeter ring layout WITHOUT the 2 ground entrances
+ *  - Supports Isometric, Top-Down Denah (exact PDF match), Side Cutaway, Exploded Stack View & Floor Focus Filter
+ */
+
+// Color-coded vertex palette for "Konsep Pemodelan Graf" mode G = (V, E, w)
+const GRAPH_NODE_PALETTE = {
+  room: { hex: 0xe2e8f0, css: "#e2e8f0", name: "Simpul Ruang Kelas (R101–R508)" },
+  library: { hex: 0x38bdf8, css: "#38bdf8", name: "Simpul Perpustakaan (PERPUS Lt.4)" },
+  entrance: { hex: 0x10b981, css: "#10b981", name: "Simpul Pintu Masuk Lt.1 (PB, PS)" },
+  stair: { hex: 0xf59e0b, css: "#f59e0b", name: "Simpul Landing Tangga (TU, TS)" },
+  lift: { hex: 0x3b82f6, css: "#3b82f6", name: "Simpul Lobi Lift (LU, LS)" },
+  toilet: { hex: 0x14b8a6, css: "#14b8a6", name: "Simpul Toilet Timur (T1–T5)" },
+};
+
+const CAMERA_PRESETS = {
+  isometric: {
+    pos: new THREE.Vector3(27, 25, 30),
+    target: new THREE.Vector3(0, 8.5, 0),
+  },
+  top: {
+    // Matches exact orientation of LANTAI 1.pdf (North = top, South = bottom, West = left, East = right)
+    pos: new THREE.Vector3(0, 44, 0.01),
+    target: new THREE.Vector3(0, 5.0, 0),
+  },
+  side: {
+    pos: new THREE.Vector3(-34, 11.5, 10),
+    target: new THREE.Vector3(0, 8.8, 0),
+  },
+  front: {
+    pos: new THREE.Vector3(0, 11.5, 36),
+    target: new THREE.Vector3(0, 8.8, 0),
+  },
+};
+
+function makeLabelTexture(text, opts = {}) {
+  const {
+    width = 256,
+    height = 96,
+    bg = "rgba(15, 23, 42, 0.92)",
+    border = "rgba(148, 163, 184, 0.5)",
+    color = "#f8fafc",
+    font = "700 40px Inter, system-ui, sans-serif",
+    radius = 16,
+  } = opts;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(4, 4, width - 8, height - 8, radius);
+  ctx.fill();
+
+  if (border) {
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = color;
+  ctx.font = font;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, width / 2, height / 2 + 2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function makeEntranceArrowTexture(direction = "right") {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+
+  // Door frame icon inspired by LANTAI 1.pdf
+  ctx.fillStyle = "rgba(6, 78, 59, 0.92)";
+  ctx.beginPath();
+  ctx.roundRect(12, 12, 232, 232, 28);
+  ctx.fill();
+
+  ctx.strokeStyle = "#34d399";
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  ctx.save();
+  ctx.translate(128, 128);
+  if (direction === "up") ctx.rotate(-Math.PI / 2);
+
+  // Open frame on left, arrow pointing right (+X)
+  ctx.strokeStyle = "#ecfdf5";
+  ctx.lineWidth = 14;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  // Door bracket (C shape facing left)
+  ctx.beginPath();
+  ctx.moveTo(-12, -58);
+  ctx.lineTo(62, -58);
+  ctx.lineTo(62, 58);
+  ctx.lineTo(-12, 58);
+  ctx.stroke();
+
+  // Inward arrow
+  ctx.strokeStyle = "#34d399";
+  ctx.beginPath();
+  ctx.moveTo(-72, 0);
+  ctx.lineTo(28, 0);
+  ctx.moveTo(-2, -30);
+  ctx.lineTo(28, 0);
+  ctx.lineTo(-2, 30);
+  ctx.stroke();
+
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function makeHazardTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#dc2626";
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = "#facc15";
+  ctx.beginPath();
+  for (let i = -128; i < 256; i += 32) {
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + 16, 0);
+    ctx.lineTo(i - 112, 128);
+    ctx.lineTo(i - 128, 128);
+    ctx.closePath();
+  }
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function disposeGroup(group) {
+  while (group.children.length > 0) {
+    const child = group.children[0];
+    group.remove(child);
+    child.traverse((obj) => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          for (const val of Object.values(m)) {
+            if (val && val.isTexture) val.dispose();
+          }
+          m.dispose();
+        }
+      }
+      if (typeof obj.dispose === "function") obj.dispose();
+    });
+  }
+}
+
+class BuildingScene3D {
+  constructor(container, model, callbacks) {
+    this.container = container;
+    this.model = model;
+    this.callbacks = callbacks;
+
+    this.floorGroups = [];
+    this.roomMeshes = new Map();
+    this.toiletMeshes = new Map();
+    this.entranceMeshes = new Map();
+    this.corridorMeshes = new Map();
+    this.nodeMarkers = new Map();
+    this.stairFlights = { north: [], south: [] };
+    this.stairBarricades = { north: [], south: [] };
+    this.liftShafts = { north: null, south: null };
+    this.liftCabins = { north: null, south: null };
+    this.liftState = { north: true, south: true };
+
+    this.clickableMeshes = [];
+    this.exploded = false;
+    this.focusFloor = "all"; // "all" | 0..4
+
+    this.pathGroup = new THREE.Group();
+    this.baselinePathGroup = new THREE.Group();
+    this.sptGroup = new THREE.Group();
+    this.graphModelGroup = new THREE.Group();
+
+    this.pathCurve = null;
+    this.pathPulses = [];
+    this.pulseMarkers = [];
+    this.hoveredObject = null;
+
+    this.camTransition = null;
+    this.pointer = new THREE.Vector2();
+    this.raycaster = new THREE.Raycaster();
+    this.pointerDownPos = { x: 0, y: 0 };
+    this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    this._initRendererAndScene();
+    this._buildEnvironment();
+    this._buildFloorsAndArchitecture();
+    this._buildVerticalCores();
+
+    this.scene.add(
+      this.baselinePathGroup,
+      this.sptGroup,
+      this.pathGroup,
+      this.graphModelGroup,
+    );
+
+    this._bindEvents();
+
+    // r186 Timer
+    this.timer = new THREE.Timer();
+    this.timer.connect(document);
+
+    this.renderer.setAnimationLoop(() => this._animate());
+  }
+
+  _initRendererAndScene() {
+    const w = this.container.clientWidth || 1280;
+    const h = this.container.clientHeight || 720;
+
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: "high-performance",
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(w, h);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.container.appendChild(this.renderer.domElement);
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x090908);
+    this.scene.fog = new THREE.FogExp2(0x090908, 0.0085);
+
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const roomEnv = new RoomEnvironment();
+    this.scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+    this.scene.environmentIntensity = 0.42;
+    roomEnv.dispose();
+    pmrem.dispose();
+
+    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 220);
+    this.camera.position.copy(CAMERA_PRESETS.isometric.pos);
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.06;
+    this.controls.target.copy(CAMERA_PRESETS.isometric.target);
+    this.controls.minDistance = 14;
+    this.controls.maxDistance = 85;
+    this.controls.maxPolarAngle = Math.PI * 0.495;
+    this.controls.update();
+
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.95);
+    this.scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.2);
+    keyLight.position.set(24, 42, 26);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -26;
+    keyLight.shadow.camera.right = 26;
+    keyLight.shadow.camera.top = 28;
+    keyLight.shadow.camera.bottom = -22;
+    keyLight.shadow.camera.near = 5;
+    keyLight.shadow.camera.far = 110;
+    keyLight.shadow.normalBias = 0.03;
+    keyLight.shadow.bias = -0.0002;
+    this.scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.85);
+    rimLight.position.set(-28, 22, -24);
+    this.scene.add(rimLight);
+
+    this.hazardTex = makeHazardTexture();
+  }
+
+  _buildEnvironment() {
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(160, 160),
+      new THREE.MeshStandardMaterial({ color: 0x0b0b0a, roughness: 0.94, metalness: 0.04 }),
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+
+    const grid = new THREE.GridHelper(100, 50, 0x2d2c28, 0x181816);
+    grid.position.y = 0.015;
+    this.scene.add(grid);
+
+    // Architectural foundation plinth matching building footprint
+    const plinth = new THREE.Mesh(
+      new THREE.BoxGeometry(LAYOUT.width + 2.0, 0.5, LAYOUT.depth + 2.0),
+      new THREE.MeshStandardMaterial({ color: 0x1c1c1a, roughness: 0.85, metalness: 0.12 }),
+    );
+    plinth.position.set(0, 0.25, 0);
+    plinth.receiveShadow = true;
+    plinth.castShadow = true;
+    this.scene.add(plinth);
+
+    // Ground compass/orientation labels so Top-Down view aligns clearly with PDF
+    const addGroundTag = (text, x, z, rotY = 0, w = 8.4) => {
+      const tex = makeLabelTexture(text, {
+        width: 512,
+        height: 76,
+        bg: "rgba(15, 23, 42, 0.92)",
+        border: "rgba(56, 189, 248, 0.5)",
+        color: "#bae6fd",
+        font: "700 28px Inter, system-ui, sans-serif",
+      });
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, 1.2),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true }),
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.rotation.z = rotY;
+      mesh.position.set(x, 0.05, z);
+      this.scene.add(mesh);
+    };
+
+    addGroundTag("UTARA — TANGGA & LIFT UTARA", 0, -LAYOUT.depth / 2 - 2.3, 0, 9.2);
+    addGroundTag("SELATAN — TANGGA, LIFT & PINTU DEPAN", 0, LAYOUT.depth / 2 + 2.3, 0, 11.4);
+    addGroundTag("BARAT — PINTU SAMPING (LT.1)", -LAYOUT.width / 2 - 2.4, 0, Math.PI / 2, 9.4);
+    addGroundTag("TIMUR — ZONA TOILET & KELAS", LAYOUT.width / 2 + 2.4, 0, -Math.PI / 2, 9.4);
+  }
+
+  _buildFloorsAndArchitecture() {
+    const slabMat = new THREE.MeshStandardMaterial({
+      color: 0x243247,
+      roughness: 0.8,
+      metalness: 0.16,
+    });
+    const edgeAccentMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.3,
+      roughness: 0.4,
+      metalness: 0.5,
+    });
+    const ringGeo = new THREE.TorusGeometry(0.55, 0.095, 12, 28);
+
+    const W = LAYOUT.width;
+    const D = LAYOUT.depth;
+
+    for (let f = 0; f < NUM_FLOORS; f++) {
+      const fGroup = new THREE.Group();
+      fGroup.position.y = floorY(f, false);
+      fGroup.userData = { floor: f };
+      this.scene.add(fGroup);
+      this.floorGroups.push(fGroup);
+
+      // Floor slab (full clean architectural deck with central subtle atrium watermark)
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(W, 0.22, D), slabMat);
+      slab.position.set(0, -0.11, 0);
+      slab.receiveShadow = true;
+      slab.castShadow = true;
+      fGroup.add(slab);
+
+      // Perimeter glowing trim outline
+      const frameEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(W + 0.06, 0.24, D + 0.06)),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 }),
+      );
+      frameEdges.position.set(0, -0.11, 0);
+      fGroup.add(frameEdges);
+
+      // Central Lobby / Hall Watermark matching "LANTAI 1" / "LANTAI 2" text in PDF!
+      const hallTex = makeLabelTexture(f === 0 ? "LANTAI 1" : `LANTAI ${f + 1}`, {
+        width: 512,
+        height: 160,
+        bg: "rgba(15, 23, 42, 0.45)",
+        border: "rgba(148, 163, 184, 0.28)",
+        color: f === 0 ? "#e2e8f0" : "#cbd5e1",
+        font: "800 72px Inter, system-ui, sans-serif",
+        radius: 22,
+      });
+      const hallMat = new THREE.MeshBasicMaterial({
+        map: hallTex,
+        transparent: true,
+        depthWrite: false,
+      });
+      const hallWatermark = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.25), hallMat);
+      hallWatermark.rotation.x = -Math.PI / 2;
+      hallWatermark.position.set(0, 0.025, 0);
+      fGroup.add(hallWatermark);
+
+      // Side Floor Tag Badge (LT 1..LT 5) visible from Isometric / Side view
+      const badgeTex = makeLabelTexture(`LT ${f + 1}`, {
+        width: 160,
+        height: 80,
+        bg: "rgba(15, 23, 42, 0.94)",
+        border: "#38bdf8",
+        color: "#e0f2fe",
+        font: "800 38px Inter, system-ui, sans-serif",
+      });
+      const badgeMat = new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true });
+      const frontBadge = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.85), badgeMat);
+      frontBadge.position.set(-W / 2 - 0.1, 1.35, D / 2 - 1.5);
+      frontBadge.rotation.y = -Math.PI / 2;
+      fGroup.add(frontBadge);
+
+      const southBadge = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.85), badgeMat);
+      southBadge.position.set(-W / 2 + 1.5, 1.35, D / 2 + 0.1);
+      fGroup.add(southBadge);
+
+      // Corner architectural columns per floor
+      const colGeo = new THREE.BoxGeometry(0.32, LAYOUT.floorHeight, 0.32);
+      const colMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.3 });
+      for (const sx of [-W / 2 + 0.2, W / 2 - 0.2]) {
+        for (const sz of [-D / 2 + 0.2, 0, D / 2 - 0.2]) {
+          const col = new THREE.Mesh(colGeo, colMat);
+          col.position.set(sx, LAYOUT.floorHeight / 2 - 0.1, sz);
+          fGroup.add(col);
+        }
+      }
+
+      // --- Dynamic Classrooms & Perpustakaan per floor (matching Pages 1–5 of LANTAI 1.pdf) ---
+      const floorRooms = this.model.roomsByFloor[f];
+      for (const node of floorRooms) {
+        const id = node.id;
+        const rx = node.roomCenter.x;
+        const rz = node.roomCenter.z;
+        const isLib = node.isLibrary;
+        const boxW = isLib ? 4.35 : 4.2;
+        const boxD = node.boxDepth || 4.1;
+
+        const roomGeo = new THREE.BoxGeometry(boxW, 2.55, boxD);
+        const roomEdgesGeo = new THREE.EdgesGeometry(roomGeo);
+        const padGeo = new THREE.BoxGeometry(boxW - 0.2, 0.1, boxD - 0.2);
+
+        const boxMat = new THREE.MeshStandardMaterial({
+          color: isLib ? 0x1e3a5f : 0x334155,
+          emissive: isLib ? 0x0c4a6e : 0x0f172a,
+          emissiveIntensity: isLib ? 0.34 : 0.25,
+          roughness: 0.36,
+          metalness: 0.15,
+          transparent: true,
+          opacity: isLib ? 0.68 : 0.56,
+        });
+        const box = new THREE.Mesh(roomGeo, boxMat);
+        box.position.set(rx, 1.32, rz);
+        box.userData = { kind: "room", id, label: node.label, floor: f };
+        fGroup.add(box);
+        this.clickableMeshes.push(box);
+
+        const edgesMat = new THREE.LineBasicMaterial({
+          color: isLib ? 0x38bdf8 : 0x64748b,
+          transparent: true,
+          opacity: isLib ? 0.88 : 0.72,
+        });
+        const edges = new THREE.LineSegments(roomEdgesGeo, edgesMat);
+        edges.position.copy(box.position);
+        fGroup.add(edges);
+
+        const padMat = new THREE.MeshStandardMaterial({
+          color: isLib ? 0x0284c7 : 0x475569,
+          emissive: isLib ? 0x0369a1 : 0x1e293b,
+          emissiveIntensity: 0.32,
+          roughness: 0.5,
+        });
+        const pad = new THREE.Mesh(padGeo, padMat);
+        pad.position.set(rx, 0.06, rz);
+        fGroup.add(pad);
+
+        // Dual-orientation Room / Perpustakaan Symbol Label (Top roof + Corridor-facing plaque)
+        if (isLib) {
+          // Vertical "PERPUSTAKAAN" roof signage matching Page 4 of LANTAI 1.pdf
+          const perpusTopTex = makeLabelTexture("PERPUSTAKAAN", {
+            width: 512,
+            height: 112,
+            bg: "rgba(9, 13, 22, 0.94)",
+            border: "#38bdf8",
+            color: "#f8fafc",
+            font: "800 50px Inter, system-ui, sans-serif",
+            radius: 20,
+          });
+          const perpusTopMat = new THREE.MeshBasicMaterial({ map: perpusTopTex, transparent: true, depthWrite: false });
+          const topLabel = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 2.4), perpusTopMat);
+          topLabel.rotation.x = -Math.PI / 2;
+          topLabel.rotation.z = Math.PI / 2; // vertical text along Z matching PDF!
+          topLabel.position.set(rx, 2.63, rz);
+          fGroup.add(topLabel);
+
+          const perpusSideTex = makeLabelTexture("PERPUS (Lt.4)", {
+            width: 300,
+            height: 84,
+            bg: "rgba(12, 74, 110, 0.94)",
+            border: "#38bdf8",
+            color: "#e0f2fe",
+            font: "800 34px Inter, system-ui, sans-serif",
+          });
+          const sideLabel = new THREE.Mesh(
+            new THREE.PlaneGeometry(3.4, 0.92),
+            new THREE.MeshBasicMaterial({ map: perpusSideTex, transparent: true, depthWrite: false }),
+          );
+          sideLabel.position.set(rx + boxW / 2 + 0.05, 2.0, rz);
+          sideLabel.rotation.y = Math.PI / 2;
+          fGroup.add(sideLabel);
+        } else {
+          const lblTex = makeLabelTexture(id, {
+            width: 224,
+            height: 88,
+            bg: "rgba(15, 23, 42, 0.92)",
+            border: "rgba(148, 163, 184, 0.55)",
+            color: "#f8fafc",
+            font: "800 42px Inter, system-ui, sans-serif",
+          });
+          const lblMat = new THREE.MeshBasicMaterial({ map: lblTex, transparent: true, depthWrite: false });
+
+          const topLabel = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.9), lblMat);
+          topLabel.rotation.x = -Math.PI / 2;
+          topLabel.position.set(rx, 2.63, rz);
+          fGroup.add(topLabel);
+
+          const sideLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.68), lblMat);
+          sideLabel.position.set(
+            node.wing === "west" ? rx + boxW / 2 + 0.04 : rx - boxW / 2 - 0.04,
+            2.05,
+            rz,
+          );
+          sideLabel.rotation.y = node.wing === "west" ? Math.PI / 2 : -Math.PI / 2;
+          fGroup.add(sideLabel);
+        }
+
+        // Corridor junction beacon & AP ring
+        const dotMat = new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0x1e293b, emissiveIntensity: 0.4 });
+        const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.1, 20), dotMat);
+        dot.position.set(node.pos.x, 0.06, node.pos.z);
+        fGroup.add(dot);
+
+        const apRingMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+        const apRing = new THREE.Mesh(ringGeo, apRingMat);
+        apRing.rotation.x = Math.PI / 2;
+        apRing.position.set(node.pos.x, 0.16, node.pos.z);
+        apRing.visible = false;
+        fGroup.add(apRing);
+
+        this.roomMeshes.set(id, {
+          id,
+          floor: f,
+          isLibrary: isLib,
+          box,
+          boxMat,
+          edgesMat,
+          padMat,
+          dotMat,
+          apRing,
+          apRingMat,
+        });
+      }
+
+      // --- TOILET Block on East Mid-Lower Side (exact match to PDF!) ---
+      const tId = toiletId(f);
+      const tNode = this.model.nodes.get(tId);
+      const toiletGeo = new THREE.BoxGeometry(3.8, 2.4, 8.2);
+      const toiletMat = new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        emissive: 0x0f766e,
+        emissiveIntensity: 0.28,
+        roughness: 0.45,
+        metalness: 0.25,
+        transparent: true,
+        opacity: 0.82,
+      });
+      const toiletBox = new THREE.Mesh(toiletGeo, toiletMat);
+      toiletBox.position.set(tNode.roomCenter.x, 1.24, tNode.roomCenter.z);
+      toiletBox.userData = { kind: "toilet", id: tId, label: `TOILET (Lantai ${f + 1})`, floor: f };
+      fGroup.add(toiletBox);
+
+      const toiletEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(toiletGeo),
+        new THREE.LineBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.75 }),
+      );
+      toiletEdges.position.copy(toiletBox.position);
+      fGroup.add(toiletEdges);
+
+      // Vertical "TOILET" signage matching PDF black pill + symbol code (T1..T5)
+      const toiletTex = makeLabelTexture(`TOILET (${tId})`, {
+        width: 384,
+        height: 112,
+        bg: "#090d16",
+        border: "#2dd4bf",
+        color: "#f8fafc",
+        font: "800 44px Inter, system-ui, sans-serif",
+        radius: 26,
+      });
+      const toiletLblMat = new THREE.MeshBasicMaterial({ map: toiletTex, transparent: true, depthWrite: false });
+      const toiletTopLbl = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.95), toiletLblMat);
+      toiletTopLbl.rotation.x = -Math.PI / 2;
+      toiletTopLbl.rotation.z = -Math.PI / 2; // vertical text along Z just like the PDF!
+      toiletTopLbl.position.set(tNode.roomCenter.x, 2.48, tNode.roomCenter.z);
+      fGroup.add(toiletTopLbl);
+
+      const tApRingMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+      const tApRing = new THREE.Mesh(ringGeo, tApRingMat);
+      tApRing.rotation.x = Math.PI / 2;
+      tApRing.position.set(tNode.pos.x, 0.16, tNode.pos.z);
+      tApRing.visible = false;
+      fGroup.add(tApRing);
+      this.nodeMarkers.set(tId, { apRing: tApRing, apRingMat: tApRingMat, floor: f });
+      this.toiletMeshes.set(tId, { box: toiletBox });
+
+      // --- North & South Stair/Lift Landing Markers + Per-Floor Vertex Symbol Badges ---
+      for (const nId of [stairNorthId(f), liftNorthId(f), stairSouthId(f), liftSouthId(f)]) {
+        const n = this.model.nodes.get(nId);
+        const isLift = n.type === "lift";
+        const mMat = new THREE.MeshStandardMaterial({
+          color: isLift ? 0x0ea5e9 : 0x38bdf8,
+          emissive: 0x0369a1,
+          emissiveIntensity: 0.45,
+        });
+        const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 18), mMat);
+        marker.position.set(n.pos.x, 0.06, n.pos.z);
+        fGroup.add(marker);
+
+        // Floor-level vertex symbol badge (TU1, LU1, TS1, LS1 ...)
+        const nodeBadgeTex = makeLabelTexture(n.shortLabel, {
+          width: 140,
+          height: 60,
+          bg: isLift ? "rgba(12, 74, 110, 0.92)" : "rgba(15, 23, 42, 0.92)",
+          border: isLift ? "#38bdf8" : "#94a3b8",
+          color: "#f8fafc",
+          font: "800 30px JetBrains Mono, monospace",
+          radius: 10,
+        });
+        const nodeBadge = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.35, 0.56),
+          new THREE.MeshBasicMaterial({ map: nodeBadgeTex, transparent: true, depthWrite: false }),
+        );
+        nodeBadge.rotation.x = -Math.PI / 2;
+        const zShift = n.side === "north" ? 0.95 : -0.95;
+        nodeBadge.position.set(n.pos.x, 0.13, n.pos.z + zShift);
+        fGroup.add(nodeBadge);
+
+        const apRingMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+        const apRing = new THREE.Mesh(ringGeo, apRingMat);
+        apRing.rotation.x = Math.PI / 2;
+        apRing.position.set(n.pos.x, 0.16, n.pos.z);
+        apRing.visible = false;
+        fGroup.add(apRing);
+
+        this.nodeMarkers.set(nId, { marker, nodeBadge, apRing, apRingMat, floor: f });
+      }
+
+      // --- LANTAI 1 ONLY: 2 Architectural Entrance Portals (West & South) ---
+      if (f === 0) {
+        this._buildGroundEntrances(fGroup, ringGeo);
+      }
+
+      // --- Clickable Ring Corridor Segments on this floor ---
+      const floorSegs = this.model.corridorSegments.filter((s) => s.floor === f);
+      for (const seg of floorSegs) {
+        this._buildCorridorSegment(fGroup, seg);
+      }
+    }
+  }
+
+  _buildGroundEntrances(fGroup, ringGeo) {
+    const buildPortal = (id, node, rotY, arrowDir, badgeText) => {
+      const group = new THREE.Group();
+      const dx = node.doorPos.x;
+      const dz = node.doorPos.z;
+
+      // Glowing emerald entrance canopy / archway
+      const frameMat = new THREE.MeshStandardMaterial({
+        color: 0x10b981,
+        emissive: 0x059669,
+        emissiveIntensity: 0.65,
+        roughness: 0.25,
+        metalness: 0.35,
+      });
+
+      const portal = new THREE.Group();
+      portal.position.set(dx, 0, dz);
+      portal.rotation.y = rotY;
+
+      // Left & right door pillars + lintel canopy
+      const postGeo = new THREE.BoxGeometry(0.28, 2.7, 0.45);
+      const leftPost = new THREE.Mesh(postGeo, frameMat);
+      leftPost.position.set(-1.35, 1.35, 0);
+      const rightPost = new THREE.Mesh(postGeo, frameMat);
+      rightPost.position.set(1.35, 1.35, 0);
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.26, 1.6), frameMat);
+      canopy.position.set(0, 2.68, 0.35);
+      portal.add(leftPost, rightPost, canopy);
+
+      // Clickable translucent entrance doorway glass
+      const doorHitMat = new THREE.MeshStandardMaterial({
+        color: 0x34d399,
+        emissive: 0x10b981,
+        emissiveIntensity: 0.4,
+        transparent: true,
+        opacity: 0.34,
+      });
+      const doorHit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.5, 1.2), doorHitMat);
+      doorHit.position.set(0, 1.28, 0);
+      doorHit.userData = { kind: "room", id, label: node.label, floor: 0 };
+      portal.add(doorHit);
+      this.clickableMeshes.push(doorHit);
+
+      // Ground & Roof Entrance Icon matching PDF door+arrow symbol!
+      const iconTex = makeEntranceArrowTexture(arrowDir);
+      const iconMat = new THREE.MeshBasicMaterial({ map: iconTex, transparent: true, depthWrite: false });
+      const topIcon = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), iconMat);
+      topIcon.rotation.x = -Math.PI / 2;
+      topIcon.position.set(dx, 2.86, dz);
+      group.add(topIcon);
+
+      const lblTex = makeLabelTexture(badgeText, {
+        width: 320,
+        height: 76,
+        bg: "rgba(6, 78, 59, 0.94)",
+        border: "#34d399",
+        color: "#ecfdf5",
+        font: "800 30px Inter, system-ui, sans-serif",
+      });
+      const lbl = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.4, 0.8),
+        new THREE.MeshBasicMaterial({ map: lblTex, transparent: true, depthWrite: false }),
+      );
+      lbl.position.set(0, 3.25, 0.5);
+      portal.add(lbl);
+
+      // Corridor entry link strip from door to ring corridor
+      const linkLen = Math.hypot(node.pos.x - dx, node.pos.z - dz);
+      const linkStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.08, linkLen),
+        new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.5 }),
+      );
+      linkStrip.position.set((node.pos.x + dx) / 2, 0.05, (node.pos.z + dz) / 2);
+      linkStrip.rotation.y = Math.atan2(node.pos.x - dx, node.pos.z - dz);
+      group.add(linkStrip);
+
+      // AP ring at entrance corridor node
+      const apRingMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+      const apRing = new THREE.Mesh(ringGeo, apRingMat);
+      apRing.rotation.x = Math.PI / 2;
+      apRing.position.set(node.pos.x, 0.16, node.pos.z);
+      apRing.visible = false;
+      group.add(apRing);
+
+      group.add(portal);
+      fGroup.add(group);
+
+      this.entranceMeshes.set(id, { id, doorHit, doorHitMat, frameMat, apRing, apRingMat });
+      this.nodeMarkers.set(id, { apRing, apRingMat, floor: 0 });
+    };
+
+    // West Entrance (center-left of Lantai 1, arrow pointing right/inward)
+    buildPortal(
+      ENTRANCE_WEST_ID,
+      this.model.nodes.get(ENTRANCE_WEST_ID),
+      -Math.PI / 2,
+      "right",
+      "PB · PINTU BARAT",
+    );
+
+    // South Entrance (bottom-right of Lantai 1, between Lift Selatan & R107, arrow pointing up/inward)
+    buildPortal(
+      ENTRANCE_SOUTH_ID,
+      this.model.nodes.get(ENTRANCE_SOUTH_ID),
+      0,
+      "up",
+      "PS · PINTU SELATAN",
+    );
+  }
+
+  _buildCorridorSegment(fGroup, seg) {
+    const nA = this.model.nodes.get(seg.a);
+    const nB = this.model.nodes.get(seg.b);
+    const dx = nB.pos.x - nA.pos.x;
+    const dz = nB.pos.z - nA.pos.z;
+    const len = Math.max(0.5, Math.hypot(dx, dz) - 0.5);
+    const midX = (nA.pos.x + nB.pos.x) / 2;
+    const midZ = (nA.pos.z + nB.pos.z) / 2;
+    const angleY = Math.atan2(dx, dz);
+
+    const stripMat = new THREE.MeshStandardMaterial({
+      color: 0x3b4d6b,
+      emissive: 0x0f172a,
+      emissiveIntensity: 0.28,
+      roughness: 0.55,
+      metalness: 0.22,
+    });
+    const stripMesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.09, len), stripMat);
+    stripMesh.position.set(midX, 0.055, midZ);
+    stripMesh.rotation.y = angleY;
+    fGroup.add(stripMesh);
+
+    // Generous hover/click hitbox along corridor segment
+    const hitMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+    });
+    const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.0, len + 0.1), hitMat);
+    hitMesh.position.set(midX, 0.52, midZ);
+    hitMesh.rotation.y = angleY;
+    hitMesh.userData = { kind: "corridor", key: seg.key, label: seg.label, floor: seg.floor };
+    fGroup.add(hitMesh);
+    this.clickableMeshes.push(hitMesh);
+
+    // 3D Hazard Barricade (shown when corridor is blocked!)
+    const barricadeGroup = new THREE.Group();
+    barricadeGroup.position.set(midX, 0, midZ);
+    barricadeGroup.rotation.y = angleY;
+
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(1.55, 1.55, 0.34),
+      new THREE.MeshStandardMaterial({
+        map: this.hazardTex,
+        emissive: 0x991b1b,
+        emissiveIntensity: 0.55,
+        roughness: 0.4,
+      }),
+    );
+    wall.position.y = 0.8;
+    barricadeGroup.add(wall);
+
+    const xGeo = new THREE.BoxGeometry(0.16, 1.75, 0.16);
+    const xMat = new THREE.MeshBasicMaterial({ color: 0xff3b3b });
+    const x1 = new THREE.Mesh(xGeo, xMat);
+    x1.position.set(0, 0.92, 0.25);
+    x1.rotation.z = Math.PI / 4;
+    const x2 = new THREE.Mesh(xGeo, xMat);
+    x2.position.set(0, 0.92, 0.25);
+    x2.rotation.z = -Math.PI / 4;
+    barricadeGroup.add(x1, x2);
+
+    const beacon = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 14, 14),
+      new THREE.MeshBasicMaterial({ color: 0xef4444 }),
+    );
+    beacon.position.set(0, 1.82, 0);
+    barricadeGroup.add(beacon);
+
+    barricadeGroup.visible = false;
+    fGroup.add(barricadeGroup);
+
+    // 3D Corridor Street-Sign Symbol Plaque (e.g. K1-B1, K4-B1, K5-U2)
+    const corrTex = makeLabelTexture(seg.code, {
+      width: 200,
+      height: 68,
+      bg: "rgba(9, 13, 22, 0.90)",
+      border: "rgba(148, 163, 184, 0.65)",
+      color: "#e2e8f0",
+      font: "700 32px JetBrains Mono, monospace",
+      radius: 10,
+    });
+    const corrLabelMat = new THREE.MeshBasicMaterial({
+      map: corrTex,
+      color: 0xffffff,
+      transparent: true,
+      depthWrite: false,
+    });
+    const corrLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.58), corrLabelMat);
+    corrLabel.rotation.x = -Math.PI / 2;
+    // Keep text upright in Top-Down PDF orientation (horizontal corridors stay 0°, vertical rotate 90°)
+    const isHorizontal = Math.abs(dx) > Math.abs(dz);
+    corrLabel.rotation.z = isHorizontal ? 0 : Math.PI / 2;
+    corrLabel.position.set(midX, 0.145, midZ);
+    fGroup.add(corrLabel);
+
+    this.corridorMeshes.set(seg.key, {
+      seg,
+      stripMesh,
+      stripMat,
+      hitMesh,
+      hitMat,
+      barricadeGroup,
+      corrLabel,
+      corrLabelMat,
+    });
+  }
+
+  _buildVerticalCores() {
+    const stepMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.25 });
+    const railMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.35,
+    });
+
+    const buildCore = (side, coreZ) => {
+      // 1. Stepped Stairwell flights attached to each floor group (so Exploded View keeps stairs aligned!)
+      const numSteps = 9;
+      for (let f = 0; f < NUM_FLOORS - 1; f++) {
+        const fGroup = this.floorGroups[f];
+        const flight = new THREE.Group();
+        const dy = LAYOUT.floorHeight / numSteps;
+
+        for (let s = 0; s < numSteps; s++) {
+          const t = s / numSteps;
+          const step = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 0.38), stepMat);
+          const zOffset = side === "north" ? 1.3 - t * 2.6 : -1.3 + t * 2.6;
+          step.position.set(LAYOUT.stairX, (s + 0.5) * dy, coreZ + zOffset);
+          step.castShadow = true;
+          flight.add(step);
+        }
+
+        // Top stair badge on floor 0 & 4
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 3.8), railMat);
+        rail.position.set(LAYOUT.stairX - 1.1, LAYOUT.floorHeight * 0.55, coreZ);
+        rail.rotation.x = side === "north" ? Math.atan2(LAYOUT.floorHeight, 2.6) : -Math.atan2(LAYOUT.floorHeight, 2.6);
+        flight.add(rail);
+
+        // Barricade when stairwell is closed
+        const barricade = new THREE.Group();
+        const block = new THREE.Mesh(
+          new THREE.BoxGeometry(2.5, LAYOUT.floorHeight - 0.3, 3.2),
+          new THREE.MeshStandardMaterial({
+            color: 0xdc2626,
+            emissive: 0x991b1b,
+            emissiveIntensity: 0.5,
+            transparent: true,
+            opacity: 0.38,
+          }),
+        );
+        block.position.set(LAYOUT.stairX, LAYOUT.floorHeight / 2, coreZ);
+        const tape = new THREE.Mesh(
+          new THREE.BoxGeometry(2.65, 0.4, 0.14),
+          new THREE.MeshBasicMaterial({ map: this.hazardTex }),
+        );
+        tape.position.set(LAYOUT.stairX, 1.35, coreZ + (side === "north" ? 1.65 : -1.65));
+        barricade.add(block, tape);
+        barricade.visible = false;
+
+        fGroup.add(flight, barricade);
+        this.stairFlights[side].push(flight);
+        this.stairBarricades[side].push(barricade);
+      }
+
+      // Stairwell roof icon label on top floor
+      const stairLblTex = makeLabelTexture(side === "north" ? "TANGGA UTARA" : "TANGGA SELATAN", {
+        width: 280,
+        height: 76,
+        bg: "rgba(15, 23, 42, 0.94)",
+        border: "#38bdf8",
+        color: "#e0f2fe",
+        font: "800 28px Inter, system-ui, sans-serif",
+      });
+      const stairLbl = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.7, 0.72),
+        new THREE.MeshBasicMaterial({ map: stairLblTex, transparent: true, depthWrite: false }),
+      );
+      stairLbl.rotation.x = -Math.PI / 2;
+      stairLbl.position.set(LAYOUT.stairX, 2.6, coreZ);
+      this.floorGroups[NUM_FLOORS - 1].add(stairLbl);
+
+      // 2. Glass Elevator Shaft (spans full building height dynamically)
+      const totalH = NUM_FLOORS * LAYOUT.floorHeight;
+      const shaftGroup = new THREE.Group();
+
+      const shaftMat = new THREE.MeshPhysicalMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.2,
+        roughness: 0.12,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+      });
+      const shaftBox = new THREE.Mesh(new THREE.BoxGeometry(2.5, totalH, 2.8), shaftMat);
+      shaftBox.position.set(LAYOUT.liftX, LAYOUT.baseY + totalH / 2 - 0.1, coreZ);
+      shaftGroup.add(shaftBox);
+
+      const frameMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+      const frame = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(2.54, totalH, 2.84)),
+        frameMat,
+      );
+      frame.position.copy(shaftBox.position);
+      shaftGroup.add(frame);
+
+      const liftLblTex = makeLabelTexture(side === "north" ? "LIFT UTARA" : "LIFT SELATAN", {
+        width: 256,
+        height: 76,
+        bg: "rgba(12, 74, 110, 0.94)",
+        border: "#38bdf8",
+        color: "#e0f2fe",
+        font: "800 30px Inter, system-ui, sans-serif",
+      });
+      const liftLbl = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.5, 0.72),
+        new THREE.MeshBasicMaterial({ map: liftLblTex, transparent: true, depthWrite: false }),
+      );
+      liftLbl.rotation.x = -Math.PI / 2;
+      liftLbl.position.set(LAYOUT.liftX, 2.6, coreZ);
+      this.floorGroups[NUM_FLOORS - 1].add(liftLbl);
+
+      // Animated elevator cabin
+      const cabinGroup = new THREE.Group();
+      const cabinMat = new THREE.MeshStandardMaterial({
+        color: 0x0ea5e9,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.75,
+        roughness: 0.25,
+        metalness: 0.5,
+      });
+      cabinGroup.add(new THREE.Mesh(new THREE.BoxGeometry(2.05, 2.25, 2.25), cabinMat));
+      cabinGroup.position.set(LAYOUT.liftX, floorY(side === "north" ? 0 : 2, false) + 1.15, coreZ);
+
+      this.scene.add(shaftGroup, cabinGroup);
+      this.liftShafts[side] = { shaftGroup, shaftBox, frame, shaftMat, frameMat, cabinMat, coreZ };
+      this.liftCabins[side] = cabinGroup;
+    };
+
+    buildCore("north", LAYOUT.northCoreZ);
+    buildCore("south", LAYOUT.southCoreZ);
+  }
+
+  setCameraPreset(presetName) {
+    const preset = CAMERA_PRESETS[presetName];
+    if (!preset) return;
+    const yScale = this.exploded ? 1.55 : 1.0;
+    const endPos = preset.pos.clone();
+    const endTarget = preset.target.clone();
+    if (presetName !== "top") {
+      endPos.y *= yScale;
+      endTarget.y *= yScale;
+    } else if (this.focusFloor !== "all") {
+      endTarget.y = floorY(this.focusFloor, this.exploded);
+      endPos.y = endTarget.y + 38;
+    }
+
+    if (this.reducedMotion) {
+      this.camera.position.copy(endPos);
+      this.controls.target.copy(endTarget);
+      this.controls.update();
+      return;
+    }
+
+    this.camTransition = {
+      startPos: this.camera.position.clone(),
+      endPos,
+      startTarget: this.controls.target.clone(),
+      endTarget,
+      progress: 0,
+      duration: 0.65,
+    };
+  }
+
+  _nodeWorldPos(nodeId, yOffset = 0.42) {
+    const n = this.model.nodes.get(nodeId);
+    const y = floorY(n.floor, this.exploded) + yOffset;
+    return new THREE.Vector3(n.pos.x, y, n.pos.z);
+  }
+
+  _roomCenterWorldPos(nodeId) {
+    const n = this.model.nodes.get(nodeId);
+    const y = floorY(n.floor, this.exploded) + 1.35;
+    return new THREE.Vector3(n.roomCenter.x, y, n.roomCenter.z);
+  }
+
+  _buildPathWaypoints(steps, yOffset = 0.45) {
+    const pts = [];
+    if (!steps || steps.length === 0) return pts;
+
+    const pushUnique = (v) => {
+      if (pts.length === 0 || pts[pts.length - 1].distanceToSquared(v) > 0.001) {
+        pts.push(v);
+      }
+    };
+
+    for (let i = 0; i < steps.length; i++) {
+      const s = steps[i];
+      const a = this.model.nodes.get(s.from);
+      const b = this.model.nodes.get(s.to);
+      if (!a || !b) continue;
+
+      const yA = floorY(a.floor, this.exploded) + yOffset;
+      const yB = floorY(b.floor, this.exploded) + yOffset;
+      const pA = new THREE.Vector3(a.pos.x, yA, a.pos.z);
+      const pB = new THREE.Vector3(b.pos.x, yB, b.pos.z);
+
+      if (i === 0) {
+        if (a.type === "room") {
+          pushUnique(new THREE.Vector3(a.roomCenter.x, yA, a.roomCenter.z));
+        } else if (a.type === "entrance") {
+          pushUnique(new THREE.Vector3(a.doorPos.x, yA, a.doorPos.z));
+        }
+      }
+
+      pushUnique(pA);
+
+      if (s.kind === "stair-up" || s.kind === "stair-down") {
+        const coreZ = s.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+        pushUnique(new THREE.Vector3(LAYOUT.stairX, yA, coreZ));
+        pushUnique(new THREE.Vector3(LAYOUT.stairX, yB, coreZ));
+      } else if (s.kind === "lift-ride") {
+        const coreZ = s.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+        pushUnique(new THREE.Vector3(LAYOUT.liftX, yA, coreZ));
+        pushUnique(new THREE.Vector3(LAYOUT.liftX, yB, coreZ));
+      }
+
+      pushUnique(pB);
+
+      if (i === steps.length - 1) {
+        if (b.type === "room") {
+          pushUnique(new THREE.Vector3(b.roomCenter.x, yB, b.roomCenter.z));
+        } else if (b.type === "entrance") {
+          pushUnique(new THREE.Vector3(b.doorPos.x, yB, b.doorPos.z));
+        }
+      }
+    }
+    return pts;
+  }
+
+  updateVisualization(state, analysis) {
+    this.liftState.north = state.northLiftOn;
+    this.liftState.south = state.southLiftOn;
+    this.exploded = state.explodedView;
+    this.focusFloor = state.focusFloor;
+    this.pulseMarkers = [];
+    const isGraphMode = state.appMode === "graph";
+    const isXray = isGraphMode && state.xrayBuilding;
+
+    // 1. Floor vertical spacing (Exploded View) & Floor Focus Filter
+    const totalH =
+      floorY(NUM_FLOORS - 1, this.exploded) + LAYOUT.floorHeight - LAYOUT.baseY;
+    for (let f = 0; f < NUM_FLOORS; f++) {
+      this.floorGroups[f].position.y = floorY(f, this.exploded);
+      const visible = this.focusFloor === "all" || this.focusFloor === f;
+      this.floorGroups[f].visible = visible;
+    }
+
+    // Resize elevator shafts to span current exploded/compact height
+    for (const side of ["north", "south"]) {
+      const sh = this.liftShafts[side];
+      const scaleY = totalH / (NUM_FLOORS * LAYOUT.floorHeight);
+      sh.shaftBox.scale.y = scaleY;
+      sh.frame.scale.y = scaleY;
+      const centerY = LAYOUT.baseY + totalH / 2 - 0.1;
+      sh.shaftBox.position.y = centerY;
+      sh.frame.position.y = centerY;
+
+      // Hide tall shafts when focusing on a single floor in Top-Down view so nothing obscures that floor
+      const hideShaft = this.focusFloor !== "all";
+      sh.shaftGroup.visible = !hideShaft;
+      this.liftCabins[side].visible = !hideShaft;
+    }
+
+    // 2. Update Lifts ON / OFF styling
+    for (const side of ["north", "south"]) {
+      const on = side === "north" ? state.northLiftOn : state.southLiftOn;
+      const sh = this.liftShafts[side];
+      if (on) {
+        sh.shaftMat.color.setHex(0x38bdf8);
+        sh.shaftMat.emissive.setHex(0x0284c7);
+        sh.shaftMat.opacity = 0.24;
+        sh.frameMat.color.setHex(0x38bdf8);
+        sh.frameMat.opacity = 0.85;
+        sh.cabinMat.color.setHex(0x0ea5e9);
+        sh.cabinMat.emissive.setHex(0x0284c7);
+      } else {
+        sh.shaftMat.color.setHex(0x475569);
+        sh.shaftMat.emissive.setHex(0x7f1d1d);
+        sh.shaftMat.opacity = 0.08;
+        sh.frameMat.color.setHex(0xef4444);
+        sh.frameMat.opacity = 0.35;
+        sh.cabinMat.color.setHex(0x450a0a);
+        sh.cabinMat.emissive.setHex(0x991b1b);
+      }
+    }
+
+    // 3. Update Stairwell Barricades
+    for (const side of ["north", "south"]) {
+      const on = side === "north" ? state.northStairOn : state.southStairOn;
+      for (const bar of this.stairBarricades[side]) {
+        bar.visible = !on;
+      }
+    }
+
+    // 4. Update Corridors (Normal, Blocked, Bridge, Active-Path Street Highlight & Label Visibility)
+    const bridges = analysis.resilience.bridges;
+    const activeEdgeKeys = new Set(
+      (analysis.activePath?.steps || []).filter((s) => s.key).map((s) => s.key),
+    );
+    const showCorrLabels = state.showCorridorLabels !== false;
+
+    for (const [key, item] of this.corridorMeshes.entries()) {
+      const isBlocked = state.blockedCorridors.has(key);
+      const isBridge =
+        !isBlocked &&
+        state.showVulnerability &&
+        bridges.has(key) &&
+        state.appMode === "stress";
+      const isOnPath =
+        !isBlocked && state.appMode === "stress" && activeEdgeKeys.has(key);
+
+      item.barricadeGroup.visible = isBlocked;
+      if (item.corrLabel) {
+        item.corrLabel.visible = showCorrLabels && !isBlocked;
+        if (isOnPath) {
+          item.corrLabelMat.color.setHex(0x6ee7b7);
+          item.corrLabel.scale.set(1.14, 1.14, 1);
+        } else if (isBridge) {
+          item.corrLabelMat.color.setHex(0xfdba74);
+          item.corrLabel.scale.set(1.06, 1.06, 1);
+        } else {
+          item.corrLabelMat.color.setHex(0xffffff);
+          item.corrLabel.scale.set(1.0, 1.0, 1);
+        }
+      }
+
+      if (isBlocked) {
+        item.stripMat.color.setHex(0x7f1d1d);
+        item.stripMat.emissive.setHex(0xdc2626);
+        item.stripMat.emissiveIntensity = 0.65;
+      } else if (isBridge) {
+        item.stripMat.color.setHex(0xf97316);
+        item.stripMat.emissive.setHex(0xea580c);
+        item.stripMat.emissiveIntensity = 0.95;
+      } else if (isOnPath) {
+        item.stripMat.color.setHex(0x059669);
+        item.stripMat.emissive.setHex(0x10b981);
+        item.stripMat.emissiveIntensity = 0.5;
+      } else {
+        item.stripMat.color.setHex(0x3b4d6b);
+        item.stripMat.emissive.setHex(0x0f172a);
+        item.stripMat.emissiveIntensity = 0.25;
+      }
+    }
+
+    // 5. Update Node Markers (Stairs, Lifts, Toilets, Entrances APs)
+    const aps = analysis.resilience.articulationPoints;
+    for (const [id, item] of this.nodeMarkers.entries()) {
+      const isActive = analysis.active.activeNodeIds.has(id);
+      if (item.marker) item.marker.visible = isActive;
+      if (item.nodeBadge) item.nodeBadge.visible = isActive && showCorrLabels;
+      const showAP =
+        state.appMode === "stress" &&
+        state.showVulnerability &&
+        isActive &&
+        aps.has(id);
+      item.apRing.visible = showAP;
+      if (showAP) {
+        item.apRingMat.color.setHex(0xf97316);
+        this.pulseMarkers.push(item.apRing);
+      }
+    }
+
+    // Highlight Ground Entrances when selected as Origin or Target
+    for (const [id, em] of this.entranceMeshes.entries()) {
+      const isOrigin = state.appMode === "stress" && state.originId === id;
+      const isTarget = state.appMode === "stress" && state.targetId === id;
+      if (isOrigin) {
+        em.frameMat.color.setHex(0x10b981);
+        em.frameMat.emissive.setHex(0x10b981);
+        em.frameMat.emissiveIntensity = 1.1;
+      } else if (isTarget) {
+        em.frameMat.color.setHex(0xf59e0b);
+        em.frameMat.emissive.setHex(0xd97706);
+        em.frameMat.emissiveIntensity = 1.1;
+      } else {
+        em.frameMat.color.setHex(0x10b981);
+        em.frameMat.emissive.setHex(0x059669);
+        em.frameMat.emissiveIntensity = 0.55;
+      }
+    }
+
+    // 6. Update 35 Spaces (34 Classrooms + 1 Perpustakaan)
+    const isolated = analysis.resilience.isolatedRooms;
+
+    for (const [id, rm] of this.roomMeshes.entries()) {
+      rm.apRing.visible = false;
+
+      if (isGraphMode) {
+        if (isXray) {
+          rm.boxMat.color.setHex(rm.isLibrary ? 0x1e3a5f : 0x1e293b);
+          rm.boxMat.emissive.setHex(0x090d16);
+          rm.boxMat.emissiveIntensity = 0.1;
+          rm.boxMat.opacity = 0.15;
+          rm.edgesMat.color.setHex(rm.isLibrary ? 0x38bdf8 : 0x475569);
+          rm.edgesMat.opacity = 0.35;
+          rm.padMat.color.setHex(0x1e293b);
+          rm.padMat.emissive.setHex(0x0f172a);
+          rm.dotMat.color.setHex(0x475569);
+        } else {
+          rm.boxMat.color.setHex(rm.isLibrary ? 0x1e3a5f : 0x334155);
+          rm.boxMat.emissive.setHex(rm.isLibrary ? 0x0c4a6e : 0x0f172a);
+          rm.boxMat.emissiveIntensity = 0.24;
+          rm.boxMat.opacity = 0.44;
+          rm.edgesMat.color.setHex(rm.isLibrary ? 0x38bdf8 : 0x64748b);
+          rm.edgesMat.opacity = 0.65;
+          rm.padMat.color.setHex(0x334155);
+          rm.padMat.emissive.setHex(0x1e293b);
+          rm.dotMat.color.setHex(0x64748b);
+        }
+      } else {
+        const isOrigin = id === state.originId;
+        const isTarget = id === state.targetId;
+        const isIsolated =
+          isolated.has(id) || !Number.isFinite(analysis.dijkstraActive.distTime.get(id));
+        const isAP = state.showVulnerability && aps.has(id);
+
+        if (isOrigin) {
+          rm.boxMat.color.setHex(0x10b981);
+          rm.boxMat.emissive.setHex(0x059669);
+          rm.boxMat.emissiveIntensity = 0.68;
+          rm.boxMat.opacity = 0.82;
+          rm.edgesMat.color.setHex(0x34d399);
+          rm.edgesMat.opacity = 0.9;
+          rm.padMat.color.setHex(0x10b981);
+          rm.padMat.emissive.setHex(0x10b981);
+          rm.dotMat.color.setHex(0x10b981);
+        } else if (isTarget) {
+          const dead = !analysis.activePath.reachable;
+          const col = dead ? 0xef4444 : 0xf59e0b;
+          rm.boxMat.color.setHex(col);
+          rm.boxMat.emissive.setHex(dead ? 0xb91c1c : 0xd97706);
+          rm.boxMat.emissiveIntensity = 0.68;
+          rm.boxMat.opacity = 0.82;
+          rm.edgesMat.color.setHex(dead ? 0xf87171 : 0xfbbf24);
+          rm.edgesMat.opacity = 0.9;
+          rm.padMat.color.setHex(col);
+          rm.padMat.emissive.setHex(col);
+          rm.dotMat.color.setHex(col);
+        } else if (isIsolated) {
+          rm.boxMat.color.setHex(0xef4444);
+          rm.boxMat.emissive.setHex(0x991b1b);
+          rm.boxMat.emissiveIntensity = 0.65;
+          rm.boxMat.opacity = 0.76;
+          rm.edgesMat.color.setHex(0xf87171);
+          rm.edgesMat.opacity = 0.85;
+          rm.padMat.color.setHex(0xef4444);
+          rm.padMat.emissive.setHex(0xdc2626);
+          rm.dotMat.color.setHex(0xef4444);
+          rm.apRing.visible = true;
+          rm.apRingMat.color.setHex(0xef4444);
+          this.pulseMarkers.push(rm.apRing);
+        } else if (isAP) {
+          rm.boxMat.color.setHex(0x475569);
+          rm.boxMat.emissive.setHex(0x9a3412);
+          rm.boxMat.emissiveIntensity = 0.44;
+          rm.boxMat.opacity = 0.62;
+          rm.edgesMat.color.setHex(0xf97316);
+          rm.edgesMat.opacity = 0.85;
+          rm.padMat.color.setHex(0xf97316);
+          rm.padMat.emissive.setHex(0xea580c);
+          rm.dotMat.color.setHex(0xf97316);
+          rm.apRing.visible = true;
+          rm.apRingMat.color.setHex(0xf97316);
+          this.pulseMarkers.push(rm.apRing);
+        } else if (rm.isLibrary) {
+          rm.boxMat.color.setHex(0x1e3a5f);
+          rm.boxMat.emissive.setHex(0x0c4a6e);
+          rm.boxMat.emissiveIntensity = 0.34;
+          rm.boxMat.opacity = 0.66;
+          rm.edgesMat.color.setHex(0x38bdf8);
+          rm.edgesMat.opacity = 0.88;
+          rm.padMat.color.setHex(0x0284c7);
+          rm.padMat.emissive.setHex(0x0369a1);
+          rm.dotMat.color.setHex(0x38bdf8);
+        } else {
+          rm.boxMat.color.setHex(0x334155);
+          rm.boxMat.emissive.setHex(0x0f172a);
+          rm.boxMat.emissiveIntensity = 0.24;
+          rm.boxMat.opacity = 0.52;
+          rm.edgesMat.color.setHex(0x64748b);
+          rm.edgesMat.opacity = 0.72;
+          rm.padMat.color.setHex(0x475569);
+          rm.padMat.emissive.setHex(0x1e293b);
+          rm.dotMat.color.setHex(0x64748b);
+        }
+      }
+    }
+
+    // 7. Dynamic Path / Baseline / SPT / Abstract Graph Model Overlay
+    disposeGroup(this.pathGroup);
+    disposeGroup(this.baselinePathGroup);
+    disposeGroup(this.sptGroup);
+    disposeGroup(this.graphModelGroup);
+    this.pathCurve = null;
+    this.pathPulses = [];
+
+    if (!isGraphMode) {
+      this._renderShortestPath(analysis.activePath);
+
+      if (
+        state.showBaseline &&
+        analysis.normalPath.reachable &&
+        (!analysis.activePath.reachable ||
+          Math.abs(analysis.activePath.totalTime - analysis.normalPath.totalTime) > 0.5)
+      ) {
+        this._renderBaselinePath(analysis.normalPath);
+      }
+
+      if (state.showSPT) {
+        this._renderSPT(analysis.dijkstraActive.sptEdges);
+      }
+    } else {
+      this._renderGraphModelOverlay(state, analysis);
+      if (state.showGraphSPT) {
+        this._renderSPT(analysis.dijkstraActive.sptEdges);
+      }
+    }
+  }
+
+  _renderShortestPath(pathResult) {
+    if (!pathResult.reachable || pathResult.steps.length === 0) return;
+    const pts = this._buildPathWaypoints(pathResult.steps, 0.52);
+    if (pts.length < 2) return;
+
+    const curvePath = new THREE.CurvePath();
+    for (let i = 0; i < pts.length - 1; i++) {
+      curvePath.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
+    }
+    this.pathCurve = curvePath;
+
+    const totalLen = curvePath.getLength();
+    const segs = Math.max(40, Math.min(420, Math.round(totalLen * 6)));
+
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curvePath, segs, 0.16, 10, false),
+      new THREE.MeshStandardMaterial({
+        color: 0x34d399,
+        emissive: 0x10b981,
+        emissiveIntensity: 1.4,
+        roughness: 0.2,
+      }),
+    );
+    this.pathGroup.add(tube);
+
+    const glow = new THREE.Mesh(
+      new THREE.TubeGeometry(curvePath, segs, 0.29, 10, false),
+      new THREE.MeshBasicMaterial({
+        color: 0x34d399,
+        transparent: true,
+        opacity: 0.2,
+        depthWrite: false,
+      }),
+    );
+    this.pathGroup.add(glow);
+
+    const count = Math.max(3, Math.min(12, Math.floor(totalLen / 6)));
+    const pGeo = new THREE.SphereGeometry(0.28, 14, 14);
+    const pMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(pGeo, pMat);
+      this.pathGroup.add(m);
+      this.pathPulses.push({ mesh: m, offset: i / count });
+    }
+  }
+
+  _renderBaselinePath(normalPath) {
+    const pts = this._buildPathWaypoints(normalPath.steps, 0.88);
+    if (pts.length < 2) return;
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE.LineDashedMaterial({
+      color: 0x38bdf8,
+      dashSize: 0.55,
+      gapSize: 0.35,
+      transparent: true,
+      opacity: 0.9,
+    });
+    const line = new THREE.Line(geo, mat);
+    line.computeLineDistances();
+    this.baselinePathGroup.add(line);
+  }
+
+  _renderSPT(sptEdges) {
+    if (!sptEdges || sptEdges.length === 0) return;
+    const pos = [];
+    for (const item of sptEdges) {
+      const a = this.model.nodes.get(item.from);
+      const b = this.model.nodes.get(item.to);
+      if (!a || !b) continue;
+      if (this.focusFloor !== "all" && a.floor !== this.focusFloor && b.floor !== this.focusFloor) {
+        continue;
+      }
+      const pA = this._nodeWorldPos(item.from, 0.3);
+      const pB = this._nodeWorldPos(item.to, 0.3);
+
+      if (item.edge.kind === "stair-up" || item.edge.kind === "stair-down") {
+        const cz = item.edge.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+        pos.push(
+          pA.x, pA.y, pA.z, LAYOUT.stairX, pA.y, cz,
+          LAYOUT.stairX, pA.y, cz, LAYOUT.stairX, pB.y, cz,
+          LAYOUT.stairX, pB.y, cz, pB.x, pB.y, pB.z,
+        );
+      } else if (item.edge.kind === "lift-ride") {
+        const cz = item.edge.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+        pos.push(
+          pA.x, pA.y, pA.z, LAYOUT.liftX, pA.y, cz,
+          LAYOUT.liftX, pA.y, cz, LAYOUT.liftX, pB.y, cz,
+          LAYOUT.liftX, pB.y, cz, pB.x, pB.y, pB.z,
+        );
+      } else {
+        pos.push(pA.x, pA.y, pA.z, pB.x, pB.y, pB.z);
+      }
+    }
+    if (pos.length === 0) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    this.sptGroup.add(
+      new THREE.LineSegments(
+        geo,
+        new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 }),
+      ),
+    );
+  }
+
+  _renderGraphModelOverlay(state, analysis) {
+    const showNodes = state.showGraphNodes !== false;
+    const showCorridors = state.showGraphCorridors !== false;
+    const showStairs = state.showGraphStairs !== false;
+    const showLifts = state.showGraphLifts !== false;
+
+    const getGraphPos = (id) => {
+      const n = this.model.nodes.get(id);
+      if (!n) return null;
+      const y = floorY(n.floor, this.exploded) + 0.65;
+      return new THREE.Vector3(n.pos.x, y, n.pos.z);
+    };
+
+    // 1. Render Vertex Spheres |V|
+    if (showNodes) {
+      const stdGeo = new THREE.SphereGeometry(0.42, 16, 16);
+      const bigGeo = new THREE.SphereGeometry(0.56, 18, 18);
+
+      for (const id of analysis.active.activeNodeIds) {
+        const n = this.model.nodes.get(id);
+        if (!n) continue;
+        if (this.focusFloor !== "all" && n.floor !== this.focusFloor) continue;
+
+        let pal = GRAPH_NODE_PALETTE.room;
+        let geo = stdGeo;
+        if (n.type === "room" && n.isLibrary) {
+          pal = GRAPH_NODE_PALETTE.library;
+          geo = bigGeo;
+        } else if (n.type === "entrance") {
+          pal = GRAPH_NODE_PALETTE.entrance;
+          geo = bigGeo;
+        } else if (n.type === "stair") {
+          pal = GRAPH_NODE_PALETTE.stair;
+        } else if (n.type === "lift") {
+          pal = GRAPH_NODE_PALETTE.lift;
+        } else if (n.type === "toilet") {
+          pal = GRAPH_NODE_PALETTE.toilet;
+        }
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: pal.hex,
+          emissive: pal.hex,
+          emissiveIntensity: 0.72,
+          roughness: 0.25,
+          metalness: 0.2,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.copy(getGraphPos(id));
+        this.graphModelGroup.add(mesh);
+
+        // Link dashed connector from corridor vertex to room center so mapping is unmistakable
+        if (n.type === "room") {
+          const pCorr = getGraphPos(id);
+          const pRoom = new THREE.Vector3(n.roomCenter.x, floorY(n.floor, this.exploded) + 0.65, n.roomCenter.z);
+          const linkGeo = new THREE.BufferGeometry().setFromPoints([pCorr, pRoom]);
+          const linkLine = new THREE.Line(
+            linkGeo,
+            new THREE.LineBasicMaterial({ color: pal.hex, transparent: true, opacity: 0.4 }),
+          );
+          this.graphModelGroup.add(linkLine);
+        }
+      }
+    }
+
+    // 2. Render Undirected Edge Layers |E| (Corridors, Stairs, Lifts)
+    const seen = new Set();
+    const corrMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.85 });
+    const stairMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+    const liftMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+    for (const [u, neighbors] of analysis.active.undirectedAdj.entries()) {
+      const nA = this.model.nodes.get(u);
+      if (!nA) continue;
+      for (const nb of neighbors) {
+        if (seen.has(nb.key)) continue;
+        seen.add(nb.key);
+        const nB = this.model.nodes.get(nb.to);
+        if (!nB) continue;
+        if (this.focusFloor !== "all" && nA.floor !== this.focusFloor && nB.floor !== this.focusFloor) {
+          continue;
+        }
+
+        const pA = getGraphPos(u);
+        const pB = getGraphPos(nb.to);
+
+        if (nb.kind === "corridor" && showCorridors) {
+          const tube = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.LineCurve3(pA, pB), 4, 0.09, 8, false),
+            corrMat,
+          );
+          this.graphModelGroup.add(tube);
+        } else if (nb.kind === "stair" && showStairs) {
+          const cz = nA.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+          const cp = new THREE.CurvePath();
+          const mA = new THREE.Vector3(LAYOUT.stairX, pA.y, cz);
+          const mB = new THREE.Vector3(LAYOUT.stairX, pB.y, cz);
+          cp.add(new THREE.LineCurve3(pA, mA));
+          cp.add(new THREE.LineCurve3(mA, mB));
+          cp.add(new THREE.LineCurve3(mB, pB));
+          this.graphModelGroup.add(
+            new THREE.Mesh(new THREE.TubeGeometry(cp, 14, 0.13, 8, false), stairMat),
+          );
+        } else if ((nb.kind === "lift-shaft" || nb.kind === "lift-access") && showLifts) {
+          if (nb.kind === "lift-access") {
+            this.graphModelGroup.add(
+              new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(pA, pB), 4, 0.09, 8, false), liftMat),
+            );
+          } else {
+            const cz = nA.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+            const cp = new THREE.CurvePath();
+            const mA = new THREE.Vector3(LAYOUT.liftX, pA.y, cz);
+            const mB = new THREE.Vector3(LAYOUT.liftX, pB.y, cz);
+            cp.add(new THREE.LineCurve3(pA, mA));
+            cp.add(new THREE.LineCurve3(mA, mB));
+            cp.add(new THREE.LineCurve3(mB, pB));
+            this.graphModelGroup.add(
+              new THREE.Mesh(new THREE.TubeGeometry(cp, 14, 0.13, 8, false), liftMat),
+            );
+          }
+        }
+      }
+    }
+  }
+
+  _visibleClickables() {
+    if (this.focusFloor === "all") return this.clickableMeshes;
+    return this.clickableMeshes.filter((m) => m.userData.floor === this.focusFloor);
+  }
+
+  _bindEvents() {
+    const dom = this.renderer.domElement;
+
+    const updatePointer = (ev) => {
+      const rect = dom.getBoundingClientRect();
+      this.pointer.set(
+        ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+        -((ev.clientY - rect.top) / rect.height) * 2 + 1,
+      );
+    };
+
+    dom.addEventListener("pointerdown", (ev) => {
+      this.pointerDownPos.x = ev.clientX;
+      this.pointerDownPos.y = ev.clientY;
+      this.camTransition = null;
+    });
+
+    dom.addEventListener("pointermove", (ev) => {
+      updatePointer(ev);
+      this.raycaster.setFromCamera(this.pointer, this.camera);
+      const hits = this.raycaster.intersectObjects(this._visibleClickables(), false);
+
+      if (this.hoveredObject) {
+        if (this.hoveredObject.userData.kind === "corridor") {
+          this.hoveredObject.material.opacity = 0.0;
+        }
+        this.hoveredObject = null;
+      }
+
+      if (hits.length > 0) {
+        const hitObj = hits[0].object;
+        this.hoveredObject = hitObj;
+        dom.style.cursor = "pointer";
+        if (hitObj.userData.kind === "corridor") {
+          hitObj.material.opacity = 0.28;
+        }
+        this.callbacks.onHover?.(hitObj.userData, ev.clientX, ev.clientY);
+      } else {
+        dom.style.cursor = "grab";
+        this.callbacks.onHover?.(null, 0, 0);
+      }
+    });
+
+    dom.addEventListener("pointerup", (ev) => {
+      const moved = Math.hypot(
+        ev.clientX - this.pointerDownPos.x,
+        ev.clientY - this.pointerDownPos.y,
+      );
+      if (moved > 6) return;
+
+      updatePointer(ev);
+      this.raycaster.setFromCamera(this.pointer, this.camera);
+      const hits = this.raycaster.intersectObjects(this._visibleClickables(), false);
+      if (hits.length > 0) {
+        const data = hits[0].object.userData;
+        if (data.kind === "corridor") {
+          this.callbacks.onCorridorClick?.(data.key);
+        } else if (data.kind === "room") {
+          this.callbacks.onRoomClick?.(data.id);
+        }
+      }
+    });
+
+    // Container-relative resize (Three.js stack best practice!)
+    this._resizeObserver = new ResizeObserver(() => {
+      const w = this.container.clientWidth;
+      const h = this.container.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(w, h);
+    });
+    this._resizeObserver.observe(this.container);
+  }
+
+  _animate() {
+    this.timer.update();
+    const delta = Math.min(this.timer.getDelta(), 0.1);
+    const elapsed = this.timer.getElapsed();
+
+    if (this.camTransition) {
+      const tr = this.camTransition;
+      tr.progress += delta / tr.duration;
+      const t = Math.min(tr.progress, 1);
+      const ease = 1 - Math.pow(1 - t, 3);
+      this.camera.position.lerpVectors(tr.startPos, tr.endPos, ease);
+      this.controls.target.lerpVectors(tr.startTarget, tr.endTarget, ease);
+      if (t >= 1) this.camTransition = null;
+    }
+
+    this.controls.update(delta);
+
+    if (!this.reducedMotion) {
+      const minY = floorY(0, this.exploded) + 1.15;
+      const maxY = floorY(NUM_FLOORS - 1, this.exploded) + 1.15;
+      const midY = (minY + maxY) / 2;
+      const amp = (maxY - minY) / 2;
+
+      if (this.liftState.north && this.liftCabins.north) {
+        this.liftCabins.north.position.y = midY + Math.sin(elapsed * 0.5) * amp;
+      }
+      if (this.liftState.south && this.liftCabins.south) {
+        this.liftCabins.south.position.y = midY + Math.cos(elapsed * 0.44 + 0.7) * amp;
+      }
+
+      if (this.pathCurve && this.pathPulses.length > 0) {
+        for (const p of this.pathPulses) {
+          const u = (elapsed * 0.16 + p.offset) % 1;
+          this.pathCurve.getPointAt(u, p.mesh.position);
+        }
+      }
+
+      if (this.pulseMarkers.length > 0) {
+        const s = 1 + Math.sin(elapsed * 4.2) * 0.16;
+        for (const ring of this.pulseMarkers) {
+          ring.scale.set(s, s, 1);
+        }
+      }
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+// ==================== 3. CONTROLLER & UI ====================
+/**
+ * Main Application Controller — Exact LANTAI 1.pdf 5-Story Ring Building
+ */
+
+const model = createBuildingModel();
+
+const state = {
+  appMode: "stress",        // "stress" | "graph"
+  activePreset: "normal",   // "normal" | "blackout" | "detour" | "isolated" | "custom"
+  northLiftOn: true,
+  southLiftOn: true,
+  northStairOn: true,
+  southStairOn: true,
+  blockedCorridors: new Set(),
+
+  originId: ENTRANCE_WEST_ID,
+  targetId: "R506",
+  roomPickTarget: "origin",
+
+  showCorridorLabels: true,
+  showVulnerability: true,
+  showBaseline: true,
+  showSPT: false,
+
+  explodedView: false,
+  focusFloor: "all",        // "all" | 0..4
+  activeCam: "isometric",
+
+  // Konsep Pemodelan Graf layer controls
+  xrayBuilding: true,
+  showGraphNodes: true,
+  showGraphCorridors: true,
+  showGraphStairs: true,
+  showGraphLifts: true,
+  showGraphSPT: false,
+};
+
+const $ = (id) => document.getElementById(id);
+const tooltipEl = $("tooltip");
+
+function populateRoomDropdowns() {
+  const originSel = $("select-origin");
+  const targetSel = $("select-target");
+
+  const addEntrances = (sel, selectedId) => {
+    const grp = document.createElement("optgroup");
+    grp.label = "Pintu Masuk (Khusus Lt.1)";
+    grp.appendChild(new Option("PB — Pintu Masuk Barat", ENTRANCE_WEST_ID, false, selectedId === ENTRANCE_WEST_ID));
+    grp.appendChild(new Option("PS — Pintu Masuk Selatan", ENTRANCE_SOUTH_ID, false, selectedId === ENTRANCE_SOUTH_ID));
+    sel.appendChild(grp);
+  };
+
+  addEntrances(originSel, state.originId);
+  addEntrances(targetSel, state.targetId);
+
+  for (let f = NUM_FLOORS - 1; f >= 0; f--) {
+    const rooms = model.roomsByFloor[f];
+    const floorTag = f === 3 ? "Perpus + 5 Kelas" : `${rooms.length} Kelas`;
+    const grpO = document.createElement("optgroup");
+    grpO.label = `Lantai ${f + 1} (${floorTag})`;
+    const grpT = document.createElement("optgroup");
+    grpT.label = `Lantai ${f + 1} (${floorTag})`;
+    for (const r of rooms) {
+      const side = r.isLibrary ? "Perpustakaan" : r.wing === "west" ? "Barat" : "Timur";
+      grpO.appendChild(new Option(`${r.shortLabel} (${side})`, r.id, false, r.id === state.originId));
+      grpT.appendChild(new Option(`${r.shortLabel} (${side})`, r.id, false, r.id === state.targetId));
+    }
+    originSel.appendChild(grpO);
+    targetSel.appendChild(grpT);
+  }
+}
+
+populateRoomDropdowns();
+
+const scene3D = new BuildingScene3D($("canvas-container"), model, {
+  onCorridorClick(key) {
+    if (state.appMode !== "stress") return;
+    if (state.blockedCorridors.has(key)) {
+      state.blockedCorridors.delete(key);
+    } else {
+      state.blockedCorridors.add(key);
+    }
+    state.activePreset = "custom";
+    refreshAll();
+  },
+
+  onRoomClick(id) {
+    if (state.appMode !== "stress") return;
+    if (state.roomPickTarget === "origin") {
+      if (id !== state.targetId) state.originId = id;
+    } else {
+      if (id !== state.originId) state.targetId = id;
+    }
+    refreshAll();
+  },
+
+  onHover(data, x, y) {
+    if (!data) {
+      tooltipEl.classList.add("hidden");
+      return;
+    }
+    let html = `<strong>${data.label}</strong>`;
+    if (data.kind === "corridor" && state.appMode === "stress") {
+      const isBlocked = state.blockedCorridors.has(data.key);
+      html += `<br/><span style="color:${isBlocked ? "#fca5a5" : "#7dd3fc"}">${
+        isBlocked ? "Status: DIBLOKIR (Klik untuk buka)" : "Klik untuk blokir koridor ini"
+      }</span>`;
+    } else if (data.kind === "room" && state.appMode === "stress") {
+      html += `<br/><span style="color:#cbd5e1">Klik untuk set sebagai <strong>${
+        state.roomPickTarget === "origin" ? "Asal" : "Tujuan"
+      }</strong></span>`;
+    } else if (data.kind === "room" && state.appMode === "graph") {
+      const node = model.nodes.get(data.id);
+      const role = node?.isLibrary ? "Simpul Perpustakaan (Lt.4)" : node?.type === "entrance" ? "Simpul Pintu Masuk (Lt.1)" : "Simpul Ruang Kelas";
+      html += `<br/><span style="color:#7dd3fc">${role} &bull; ID Simpul: ${node?.shortLabel || data.id}</span>`;
+    } else if (data.kind === "corridor" && state.appMode === "graph") {
+      const seg = model.corridorByKey.get(data.key);
+      if (seg) {
+        html += `<br/><span style="color:#6ee7b7">Sisi Koridor ${seg.code} &bull; Bobot: ${seg.time} dtk / ${seg.dist} m</span>`;
+      }
+    }
+    tooltipEl.innerHTML = html;
+    tooltipEl.style.left = `${x}px`;
+    tooltipEl.style.top = `${y}px`;
+    tooltipEl.classList.remove("hidden");
+  },
+});
+
+function applyPreset(presetName) {
+  state.activePreset = presetName;
+  state.blockedCorridors.clear();
+
+  if (presetName === "normal") {
+    state.northLiftOn = true;
+    state.southLiftOn = true;
+    state.northStairOn = true;
+    state.southStairOn = true;
+    state.originId = ENTRANCE_WEST_ID;
+    state.targetId = "R506";
+  } else if (presetName === "blackout") {
+    state.northLiftOn = false;
+    state.southLiftOn = false;
+    state.northStairOn = true;
+    state.southStairOn = true;
+    state.originId = ENTRANCE_WEST_ID;
+    state.targetId = "R506";
+  } else if (presetName === "detour") {
+    // Double disruption on Ring Lantai 3: block West mid corridor (R302-R303) & East mid corridor (R306-T3)
+    // Forces R302 -> R303 to go via Tangga Utara -> turun ke Lt.2 -> lintas Lt.2 -> naik Tangga Selatan!
+    state.northLiftOn = false;
+    state.southLiftOn = false;
+    state.northStairOn = true;
+    state.southStairOn = true;
+    state.blockedCorridors.add(edgeKey("R302", "R303"));
+    state.blockedCorridors.add(edgeKey("R306", toiletId(2)));
+    state.originId = "R302";
+    state.targetId = "R303";
+  } else if (presetName === "isolated") {
+    // Blackout + Close Tangga Utara + Block Lt.3 ring West & East -> Entire North Wing of Lt.3 (R301, R302, R305, R306) isolated!
+    state.northLiftOn = false;
+    state.southLiftOn = false;
+    state.northStairOn = false;
+    state.southStairOn = true;
+    state.blockedCorridors.add(edgeKey("R302", "R303"));
+    state.blockedCorridors.add(edgeKey("R306", toiletId(2)));
+    state.originId = "R302";
+    state.targetId = ENTRANCE_WEST_ID;
+  }
+
+  refreshAll();
+}
+
+function syncControlsUI() {
+  document.querySelectorAll(".mode-tab").forEach((btn) => {
+    const active = btn.dataset.appMode === state.appMode;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+
+  const isStress = state.appMode === "stress";
+  $("controls-stress").classList.toggle("hidden", !isStress);
+  $("analytics-stress").classList.toggle("hidden", !isStress);
+  $("legend-stress").classList.toggle("hidden", !isStress);
+
+  $("controls-graph").classList.toggle("hidden", isStress);
+  $("analytics-graph").classList.toggle("hidden", isStress);
+  $("legend-graph").classList.toggle("hidden", isStress);
+
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.preset === state.activePreset);
+  });
+
+  $("toggle-north-lift").checked = state.northLiftOn;
+  $("toggle-south-lift").checked = state.southLiftOn;
+  $("toggle-north-stair").checked = state.northStairOn;
+  $("toggle-south-stair").checked = state.southStairOn;
+
+  $("blocked-count-badge").textContent = `${state.blockedCorridors.size} diblokir`;
+  $("select-origin").value = state.originId;
+  $("select-target").value = state.targetId;
+
+  $("btn-exploded").setAttribute("aria-pressed", String(state.explodedView));
+
+  document.querySelectorAll(".floor-pill").forEach((btn) => {
+    const val = btn.dataset.floor === "all" ? "all" : Number(btn.dataset.floor);
+    btn.classList.toggle("active", val === state.focusFloor);
+  });
+}
+
+function updateStressAnalytics(analysis) {
+  const { activePath, normalPath, detourTimeRatio, resilience } = analysis;
+  const apCount = resilience.articulationPoints.size;
+  const bridgeCount = resilience.bridges.size;
+  const isoCount = resilience.isolatedRooms.size;
+  const compCount = resilience.components.length;
+
+  const banner = $("status-banner");
+  const titleEl = $("status-title");
+  const descEl = $("status-desc");
+  banner.classList.remove("status-safe", "status-warn", "status-danger");
+
+  if (isoCount > 0 || !activePath.reachable) {
+    banner.classList.add("status-danger");
+    titleEl.textContent = "KRITIS — ADA SAYAP TERISOLASI";
+    descEl.textContent = `${isoCount} ruang kelas terputus dari pintu keluar Lt.1 (${compCount} komponen graf terpisah).`;
+  } else if (apCount > 0 || bridgeCount > 0) {
+    banner.classList.add("status-warn");
+    titleEl.textContent = "RAWAN PUTUS (ADA TITIK KRITIS)";
+    descEl.textContent = `Cincin koridor terpotong: muncul ${apCount} Titik Rawan (AP) & ${bridgeCount} Jembatan Kritis.`;
+  } else {
+    banner.classList.add("status-safe");
+    titleEl.textContent = "GEDUNG AMAN (2-CONNECTED)";
+    descEl.textContent =
+      !state.northLiftOn && !state.southLiftOn
+        ? "Lift mati, namun koridor cincin + Tangga Utara & Selatan tetap bebas titik rawan tunggal."
+        : "Koridor cincin + 2 core Utara–Selatan menjaga redundansi penuh.";
+  }
+
+  const origShort = model.nodes.get(state.originId)?.shortLabel || state.originId;
+  const targShort = model.nodes.get(state.targetId)?.shortLabel || state.targetId;
+  $("route-pair-label").textContent = `${origShort} → ${targShort}`;
+
+  const detourBadge = $("detour-badge");
+  detourBadge.classList.remove("neutral", "warning", "critical");
+
+  if (!activePath.reachable) {
+    $("metric-active-time").textContent = "TERPUTUS";
+    $("metric-active-dist").textContent = "Tidak ada jalur";
+    detourBadge.textContent = "∞ TERISOLASI";
+    detourBadge.classList.add("critical");
+  } else {
+    $("metric-active-time").textContent = `${activePath.totalTime} dtk`;
+    $("metric-active-dist").textContent = `${activePath.totalDist} m`;
+    if (detourTimeRatio !== null && detourTimeRatio > 1.05) {
+      detourBadge.textContent = `${detourTimeRatio.toFixed(1)}× Lebih Lama`;
+      detourBadge.classList.add(detourTimeRatio >= 3 ? "critical" : "warning");
+    } else {
+      detourBadge.textContent = "1.0× Optimal";
+      detourBadge.classList.add("neutral");
+    }
+  }
+
+  $("metric-normal-time").textContent = `${normalPath.totalTime} dtk`;
+  $("metric-normal-dist").textContent = `${normalPath.totalDist} m`;
+
+  const stepsEl = $("route-steps-list");
+  const streetsEl = $("route-streets-list");
+  const guideEl = $("route-guide-list");
+  stepsEl.innerHTML = "";
+  streetsEl.innerHTML = "";
+  guideEl.innerHTML = "";
+
+  if (!activePath.reachable) {
+    stepsEl.innerHTML = `<span class="step-chip" style="color:#fecaca">Tidak ada rute menuju ${targShort}.</span>`;
+    streetsEl.innerHTML = `<span class="street-chip" style="color:#fecaca">Jalur terputus</span>`;
+  } else {
+    // 1. Vertex Path (Simpul)
+    activePath.nodes.forEach((nId, idx) => {
+      const node = model.nodes.get(nId);
+      const chip = document.createElement("span");
+      chip.className = "step-chip";
+      if (node.type === "stair") chip.classList.add("stair");
+      if (node.type === "lift") chip.classList.add("lift");
+      if (node.type === "entrance") chip.classList.add("entrance");
+      if (node.isLibrary) chip.classList.add("lift");
+      chip.textContent = node.shortLabel;
+      stepsEl.appendChild(chip);
+
+      if (idx < activePath.steps.length) {
+        const arrow = document.createElement("span");
+        arrow.style.color = "#94a3b8";
+        arrow.style.fontSize = "10px";
+        const kind = activePath.steps[idx].kind;
+        arrow.textContent = kind === "stair-up" ? "↑" : kind === "stair-down" ? "↓" : kind === "lift-ride" ? "⇅" : "→";
+        stepsEl.appendChild(arrow);
+      }
+    });
+
+    // 2. Edge Street-Symbol Path (Nama Jalan: K1-B2 → K1-B1 → K1-U1 → ...)
+    activePath.steps.forEach((st, idx) => {
+      const chip = document.createElement("span");
+      chip.className = "street-chip";
+      if (st.kind === "stair-up" || st.kind === "stair-down") chip.classList.add("stair");
+      else if (st.kind === "lift-ride" || st.kind === "lift-access") chip.classList.add("lift");
+      chip.textContent = st.code || `${st.from}-${st.to}`;
+      chip.title = `${st.streetName} (${st.time} dtk, ${st.dist} m)`;
+      streetsEl.appendChild(chip);
+
+      if (idx < activePath.steps.length - 1) {
+        const sep = document.createElement("span");
+        sep.style.color = "#8b867d";
+        sep.style.fontSize = "10px";
+        sep.textContent = "→";
+        streetsEl.appendChild(sep);
+      }
+
+      // 3. Step-by-Step Street Guidance List
+      const fromShort = model.nodes.get(st.from)?.shortLabel || st.from;
+      const toShort = model.nodes.get(st.to)?.shortLabel || st.to;
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="guide-code mono">${st.code}</span> <span class="guide-desc">${st.streetName} <em>(${fromShort}→${toShort})</em></span> <span class="guide-time mono">${st.time}s</span>`;
+      guideEl.appendChild(li);
+    });
+  }
+
+  $("stat-ap").textContent = apCount;
+  $("stat-bridges").textContent = bridgeCount;
+  $("stat-isolated").textContent = isoCount;
+  $("stat-components").textContent = compCount;
+
+  const vulnEl = $("vulnerability-detail");
+  if (isoCount > 0) {
+    const isoList = [...resilience.isolatedRooms].sort().join(", ");
+    vulnEl.innerHTML = `<strong style="color:#fecaca">Ruang Kelas Terisolasi:</strong> ${isoList}`;
+  } else if (apCount > 0) {
+    const apSample = [...resilience.articulationPoints].slice(0, 10).join(", ");
+    const extra = apCount > 10 ? ` (+${apCount - 10} lainnya)` : "";
+    vulnEl.innerHTML = `<strong style="color:#fed7aa">Titik Rawan Putus (AP):</strong> ${apSample}${extra}. Jika satu titik lagi terhalang, sebagian kelas langsung terisolasi.`;
+  } else {
+    vulnEl.innerHTML = `<strong>Observasi Denah Cincin:</strong> Karena setiap lantai berbentuk lintasan melingkar + 2 tangga (Utara &amp; Selatan), memblokir 1 lorong saja masih bisa memutar di lantai yang sama. Blokir 2 sisi (Preset 3) untuk memaksa jalur memutar lintas lantai!`;
+  }
+}
+
+function updateGraphModelAnalytics(analysis) {
+  const gs = analysis.graphStats;
+  $("gm-vertices").textContent = gs.vertexCount;
+  $("gm-edges").textContent = gs.undirectedEdgeCount;
+  $("gm-arcs").textContent = gs.directedArcCount;
+  $("gm-spt").textContent = gs.sptEdgeCount;
+
+  const connPill = $("graph-conn-pill");
+  connPill.classList.remove("yes", "no");
+  if (gs.is2VertexConnected) {
+    connPill.textContent = "2-CONNECTED";
+    connPill.classList.add("yes");
+  } else if (gs.isConnected) {
+    connPill.textContent = "1-CONNECTED";
+    connPill.classList.add("no");
+  } else {
+    connPill.textContent = "TERPISAH";
+    connPill.classList.add("no");
+  }
+
+  const nodeRows = [
+    { pal: GRAPH_NODE_PALETTE.room, count: `${gs.counts.classrooms} simpul` },
+    { pal: GRAPH_NODE_PALETTE.library, count: `${gs.counts.library} simpul` },
+    { pal: GRAPH_NODE_PALETTE.entrance, count: `${gs.counts.entrances} simpul` },
+    { pal: GRAPH_NODE_PALETTE.stair, count: `${gs.counts.stairs} simpul` },
+    { pal: GRAPH_NODE_PALETTE.lift, count: `${gs.counts.lifts} simpul` },
+    { pal: GRAPH_NODE_PALETTE.toilet, count: `${gs.counts.toilets} simpul` },
+  ];
+
+  const legendEl = $("graph-node-legend");
+  legendEl.innerHTML = "";
+  for (const r of nodeRows) {
+    const row = document.createElement("div");
+    row.className = "zone-row";
+    row.innerHTML = `
+      <div class="zone-row-left">
+        <span class="zone-swatch" style="background:${r.pal.css}"></span>
+        <span>${r.pal.name}</span>
+      </div>
+      <strong class="mono">${r.count}</strong>
+    `;
+    legendEl.appendChild(row);
+  }
+
+  $("graph-edge-breakdown").innerHTML = `
+    <li><span>Koridor Cincin Aktif</span><span>${gs.edgeKinds.corridor} sisi</span></li>
+    <li><span>Akses Lobi Lift (AL)</span><span>${gs.edgeKinds.liftAccess} sisi</span></li>
+    <li><span>Ruas Tangga Vertikal</span><span>${gs.edgeKinds.stair} ruas (${gs.stairArcCount} arah)</span></li>
+    <li><span>Lintasan Lift Multi-Lantai</span><span>${gs.liftArcCount} busur</span></li>
+    <li><span>Derajat Simpul (min / rata / maks)</span><span>${gs.minDegree} / ${gs.avgDegree.toFixed(2)} / ${gs.maxDegree}</span></li>
+  `;
+}
+
+function refreshAll() {
+  syncControlsUI();
+  const analysis = evaluateBuildingState(model, state);
+
+  scene3D.updateVisualization(state, analysis);
+
+  if (state.appMode === "stress") {
+    updateStressAnalytics(analysis);
+  } else {
+    updateGraphModelAnalytics(analysis);
+  }
+}
+
+// Event bindings
+document.querySelectorAll(".mode-tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.appMode = btn.dataset.appMode;
+    refreshAll();
+  });
+});
+
+document.querySelectorAll(".cam-btn[data-cam]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".cam-btn[data-cam]").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.activeCam = btn.dataset.cam;
+    scene3D.setCameraPreset(btn.dataset.cam);
+  });
+});
+
+$("btn-exploded").addEventListener("click", () => {
+  state.explodedView = !state.explodedView;
+  refreshAll();
+  scene3D.setCameraPreset(state.activeCam);
+});
+
+$("btn-toggle-hud").addEventListener("click", () => {
+  document.body.classList.toggle("hud-collapsed");
+});
+
+document.querySelectorAll(".floor-pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.focusFloor = btn.dataset.floor === "all" ? "all" : Number(btn.dataset.floor);
+    refreshAll();
+    // If user focuses a single floor while in Top-Down PDF view, re-center cleanly on that floor
+    if (state.activeCam === "top") {
+      scene3D.setCameraPreset("top");
+    }
+  });
+});
+
+document.querySelectorAll(".preset-btn").forEach((btn) => {
+  btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+});
+
+$("toggle-north-lift").addEventListener("change", (e) => {
+  state.northLiftOn = e.target.checked;
+  state.activePreset = "custom";
+  refreshAll();
+});
+
+$("toggle-south-lift").addEventListener("change", (e) => {
+  state.southLiftOn = e.target.checked;
+  state.activePreset = "custom";
+  refreshAll();
+});
+
+$("toggle-north-stair").addEventListener("change", (e) => {
+  state.northStairOn = e.target.checked;
+  state.activePreset = "custom";
+  refreshAll();
+});
+
+$("toggle-south-stair").addEventListener("change", (e) => {
+  state.southStairOn = e.target.checked;
+  state.activePreset = "custom";
+  refreshAll();
+});
+
+$("btn-clear-blocks").addEventListener("click", () => {
+  state.blockedCorridors.clear();
+  state.activePreset = "custom";
+  refreshAll();
+});
+
+$("select-origin").addEventListener("change", (e) => {
+  state.originId = e.target.value;
+  refreshAll();
+});
+
+$("select-target").addEventListener("change", (e) => {
+  state.targetId = e.target.value;
+  refreshAll();
+});
+
+document.querySelectorAll(".seg-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.roomPickTarget = btn.dataset.roomPick;
+  });
+});
+
+$("chk-corridor-labels").addEventListener("change", (e) => {
+  state.showCorridorLabels = e.target.checked;
+  refreshAll();
+});
+
+$("chk-vulnerability").addEventListener("change", (e) => {
+  state.showVulnerability = e.target.checked;
+  refreshAll();
+});
+
+$("chk-baseline").addEventListener("change", (e) => {
+  state.showBaseline = e.target.checked;
+  refreshAll();
+});
+
+$("chk-spt").addEventListener("change", (e) => {
+  state.showSPT = e.target.checked;
+  refreshAll();
+});
+
+$("chk-xray").addEventListener("change", (e) => {
+  state.xrayBuilding = e.target.checked;
+  refreshAll();
+});
+
+$("chk-graph-nodes").addEventListener("change", (e) => {
+  state.showGraphNodes = e.target.checked;
+  refreshAll();
+});
+
+$("chk-graph-corridors").addEventListener("change", (e) => {
+  state.showGraphCorridors = e.target.checked;
+  refreshAll();
+});
+
+$("chk-graph-stairs").addEventListener("change", (e) => {
+  state.showGraphStairs = e.target.checked;
+  refreshAll();
+});
+
+$("chk-graph-lifts").addEventListener("change", (e) => {
+  state.showGraphLifts = e.target.checked;
+  refreshAll();
+});
+
+$("chk-graph-spt").addEventListener("change", (e) => {
+  state.showGraphSPT = e.target.checked;
+  refreshAll();
+});
+
+applyPreset("normal");
+  </script>
+</body>
+</html>

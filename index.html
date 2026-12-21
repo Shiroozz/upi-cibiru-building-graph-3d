@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gedung Baru 5 Lantai 3D — Pemodelan Graf &amp; Jalur Mobilisasi (UPI Cibiru)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f7f5f0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M9 17h6'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Fullscreen Three.js Canvas Mount -->
+  <main id="canvas-container" aria-label="Visualisasi interaktif gedung 5 lantai 3D"></main>
+
+  <!-- Hover Tooltip -->
+  <div id="tooltip" class="tooltip hidden" role="status" aria-live="polite"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar surface">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M9 17h6"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Jalur Mobilisasi Gedung Baru 5 Lantai — 3D</h1>
+        <p class="subtitle">Pemodelan Graf G=(V,E,w) &bull; Dijkstra (SPT) &amp; Tarjan &bull; Simbol Ruang &amp; Nama Jalan Koridor</p>
+      </div>
+    </div>
+
+    <div class="mode-switch" role="tablist" aria-label="Mode Simulasi">
+      <button class="mode-tab active" role="tab" aria-selected="true" data-app-mode="stress">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+        1. Jalur Mobilisasi &amp; Uji Gangguan
+      </button>
+      <button class="mode-tab" role="tab" aria-selected="false" data-app-mode="graph">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/>
+          <line x1="8.6" y1="7.5" x2="15.4" y2="7.5"/><line x1="7.2" y1="8.7" x2="10.8" y2="15.3"/><line x1="16.8" y1="8.7" x2="13.2" y2="15.3"/>
+        </svg>
+        2. Konsep Pemodelan Graf
+      </button>
+    </div>
+
+    <div class="cam-controls" aria-label="Kontrol Kamera">
+      <button class="cam-btn active" data-cam="isometric">Isometrik</button>
+      <button class="cam-btn" data-cam="top">Denah Atas (PDF)</button>
+      <button class="cam-btn" data-cam="side">Samping</button>
+      <button id="btn-exploded" class="cam-btn toggle-pill-btn" aria-pressed="false" title="Renggangkan jarak antar lantai">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/>
+        </svg>
+        Renggangkan
+      </button>
+      <button id="btn-toggle-hud" class="cam-btn icon-only" aria-label="Sembunyikan atau tampilkan panel kontrol" title="Sembunyikan / Tampilkan Panel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Floor Inspector Bar (Center Top below Topbar) -->
+  <nav class="floor-bar surface" aria-label="Filter Lantai">
+    <span class="floor-bar-label">Lantai:</span>
+    <button class="floor-pill active" data-floor="all">Semua (5 Lt)</button>
+    <button class="floor-pill" data-floor="0">Lt. 1 <em class="tag-in">2 Pintu</em></button>
+    <button class="floor-pill" data-floor="1">Lt. 2</button>
+    <button class="floor-pill" data-floor="2">Lt. 3</button>
+    <button class="floor-pill" data-floor="3">Lt. 4 <em class="tag-in">Perpus</em></button>
+    <button class="floor-pill" data-floor="4">Lt. 5 <em class="tag-in">8 Kls</em></button>
+  </nav>
+
+  <!-- Left Control Panel -->
+  <aside id="panel-left" class="panel panel-left surface" aria-label="Panel Kontrol Simulasi">
+    <!-- STRESS TEST CONTROLS -->
+    <div id="controls-stress">
+      <section class="panel-section">
+        <div class="section-title">Skenario Uji Ketahanan (Preset)</div>
+        <div class="preset-grid">
+          <button class="preset-btn active" data-preset="normal">
+            <strong>1. Mode Normal (Lift + Tangga Aktif)</strong>
+            <span>Rute Pintu Barat (Lt.1) → R506 (Lt.5) via Lift Utara</span>
+          </button>
+          <button class="preset-btn" data-preset="blackout">
+            <strong>2. Mati Listrik / Darurat</strong>
+            <span>Lift Utara &amp; Selatan mati — wajib naik tangga</span>
+          </button>
+          <button class="preset-btn" data-preset="detour">
+            <strong>3. Gangguan Ganda (Memutar Lintas Lantai)</strong>
+            <span>Mati listrik + Blokir koridor kiri &amp; kanan Lt.3</span>
+          </button>
+          <button class="preset-btn danger" data-preset="isolated">
+            <strong>4. Gangguan Ganda (Sayap Terisolasi)</strong>
+            <span>Mati listrik + Tutup Tangga Utara + Blokir Lt.3</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Akses Vertikal (Core Utara &amp; Selatan)</div>
+        <div class="toggle-grid">
+          <label class="switch-card">
+            <span>Lift Utara</span>
+            <input type="checkbox" id="toggle-north-lift" checked />
+            <span class="pill" aria-hidden="true"></span>
+          </label>
+          <label class="switch-card">
+            <span>Lift Selatan</span>
+            <input type="checkbox" id="toggle-south-lift" checked />
+            <span class="pill" aria-hidden="true"></span>
+          </label>
+          <label class="switch-card">
+            <span>Tangga Utara</span>
+            <input type="checkbox" id="toggle-north-stair" checked />
+            <span class="pill" aria-hidden="true"></span>
+          </label>
+          <label class="switch-card">
+            <span>Tangga Selatan</span>
+            <input type="checkbox" id="toggle-south-stair" checked />
+            <span class="pill" aria-hidden="true"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title-row">
+          <span class="section-title">Blokir Koridor Cincin</span>
+          <span id="blocked-count-badge" class="mini-badge">0 diblokir</span>
+        </div>
+        <p class="hint-text">
+          <strong>Klik koridor mana pun di 3D</strong> untuk memasang/melepas barikade. Gunakan tombol <em>Renggangkan</em> atau pilih <em>Lt. 3</em> agar klik lebih presisi.
+        </p>
+        <button id="btn-clear-blocks" class="secondary-btn full-width">Bersihkan Semua Blokir Koridor</button>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Jalur Terpendek (Dijkstra)</div>
+        <div class="route-select-grid">
+          <div class="field">
+            <label for="select-origin">Asal (Hijau)</label>
+            <select id="select-origin"></select>
+          </div>
+          <div class="field">
+            <label for="select-target">Tujuan (Kuning)</label>
+            <select id="select-target"></select>
+          </div>
+        </div>
+        <div class="click-mode-bar">
+          <span class="click-mode-label">Klik ruang/pintu di 3D sebagai:</span>
+          <div class="segmented">
+            <button class="seg-btn active" data-room-pick="origin">Asal</button>
+            <button class="seg-btn" data-room-pick="target">Tujuan</button>
+          </div>
+        </div>
+
+        <div class="checkbox-list">
+          <label class="check-row">
+            <input type="checkbox" id="chk-corridor-labels" checked />
+            <span>Label Simbol Koridor &amp; Simpul (Nama Jalan 3D)</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-vulnerability" checked />
+            <span>Sorot Titik Rawan (AP) &amp; Jembatan Kritis</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-baseline" checked />
+            <span>Rute Normal Pembanding (Biru Putus)</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-spt" />
+            <span>Pohon Jalur Terpendek (SPT)</span>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <!-- KONSEP PEMODELAN GRAF CONTROLS -->
+    <div id="controls-graph" class="hidden">
+      <section class="panel-section">
+        <div class="section-title">Formulasi Graf Mobilisasi G = (V, E, w)</div>
+        <div class="proof-box">
+          <strong>1. Himpunan Simpul (V):</strong> Setiap ruang kelas (<code>R101–R508</code>), <code>PERPUS</code> (Lt.4), toilet (<code>T1–T5</code>), pintu masuk Lt.1 (<code>PB, PS</code>), landing tangga (<code>TU, TS</code>), dan lobi lift (<code>LU, LS</code>) direpresentasikan sebagai simpul.<br/><br/>
+          <strong>2. Himpunan Sisi (E):</strong> Setiap koridor cincin horizontal (<code>K{lt}-{arah}{no}</code>), akses lobi lift (<code>AL</code>), tangga (<code>TGU/TGS</code>), dan poros lift (<code>LFU/LFS</code>) dimodelkan sebagai sisi yang dapat dilalui.<br/><br/>
+          <strong>3. Fungsi Bobot w(e):</strong> Waktu tempuh (detik) &amp; jarak (meter). Tangga <strong>berarah asimetris</strong>: naik <code>22 dtk</code> ≠ turun <code>14 dtk</code>; lift <code>12 dtk + 3 dtk/lt</code>.
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Layer Visualisasi Graf 3D</div>
+        <div class="checkbox-list">
+          <label class="check-row">
+            <input type="checkbox" id="chk-xray" checked />
+            <span>Mode X-Ray Bangunan (Fokus Graf 3D)</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-graph-nodes" checked />
+            <span>Tampilkan Simpul Graf (V)</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-graph-corridors" checked />
+            <span>Sisi Koridor Cincin Horizontal</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-graph-stairs" checked />
+            <span>Sisi Tangga Vertikal (Utara &amp; Selatan)</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-graph-lifts" checked />
+            <span>Sisi Lift Vertikal &amp; Akses Lobi</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-graph-spt" />
+            <span>Overlay Pohon Jalur Terpendek (SPT)</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Konvensi Simbol &amp; Nama Jalan</div>
+        <ul class="weight-list mono">
+          <li><span>K{f}-U1/U2</span><span>Koridor Utara Lt.f</span></li>
+          <li><span>K{f}-B1..B4</span><span>Koridor Barat Lt.f</span></li>
+          <li><span>K{f}-T1..T3</span><span>Koridor Timur Lt.f</span></li>
+          <li><span>K{f}-S1..S3</span><span>Koridor Selatan Lt.f</span></li>
+          <li><span>TGU / TGS</span><span>Tangga Utara / Selatan</span></li>
+          <li><span>LFU / LFS</span><span>Lift Utara / Selatan</span></li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- Compact field reference note (shared across modes) -->
+    <section class="panel-section">
+      <div class="section-title">Referensi Lapangan</div>
+      <p class="hint-text" style="margin-bottom:0">
+        Skala referensi lapangan: 1 petak = 0,8 m (Denah Evakuasi Gedung Perkuliahan B, Lt.1–2) · Orientasi: poster diputar 90° searah jarum jam (B = sayap pintu utama PB, U = TU/LU).
+      </p>
+    </section>
+  </aside>
+
+  <!-- Right Live Telemetry Panel -->
+  <aside id="panel-right" class="panel panel-right surface" aria-label="Panel Analitik Graf">
+    <!-- STRESS TEST ANALYTICS -->
+    <div id="analytics-stress">
+      <div id="status-banner" class="status-banner status-safe" role="status">
+        <div class="status-dot" aria-hidden="true"></div>
+        <div>
+          <div id="status-title" class="status-title">GEDUNG AMAN (2-CONNECTED)</div>
+          <div id="status-desc" class="status-desc">Koridor cincin + 2 core Utara–Selatan menjaga konektivitas penuh.</div>
+        </div>
+      </div>
+
+      <section class="panel-section">
+        <div class="section-title">Perbandingan Rute (Aktif vs Normal)</div>
+        <div class="route-summary-card">
+          <div class="route-header">
+            <span id="route-pair-label" class="mono">IN-BARAT → R506</span>
+            <span id="detour-badge" class="detour-badge neutral">1.0× Optimal</span>
+          </div>
+
+          <div class="metric-compare">
+            <div class="metric-box">
+              <span class="metric-label">Waktu Aktif</span>
+              <strong id="metric-active-time" class="mono">0 dtk</strong>
+              <small id="metric-active-dist" class="mono">0 m</small>
+            </div>
+            <div class="metric-box muted">
+              <span class="metric-label">Waktu Normal</span>
+              <strong id="metric-normal-time" class="mono">0 dtk</strong>
+              <small id="metric-normal-dist" class="mono">0 m</small>
+            </div>
+          </div>
+
+          <div class="route-block-label">Lintasan Simpul (Ruang / Pintu / Core):</div>
+          <div id="route-steps-list" class="route-steps"></div>
+
+          <div class="route-block-label">Lintasan Nama Jalan (Simbol Koridor / Akses):</div>
+          <div id="route-streets-list" class="route-streets"></div>
+
+          <div class="route-block-label">Panduan Ruas Jalan (Step-by-Step):</div>
+          <ol id="route-guide-list" class="street-guide-list"></ol>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Ketahanan Struktur Graf (Tarjan)</div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-val mono" id="stat-ap">0</span>
+            <span class="stat-lbl">Titik Rawan (AP)</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val mono" id="stat-bridges">0</span>
+            <span class="stat-lbl">Jembatan Kritis</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val mono" id="stat-isolated">0</span>
+            <span class="stat-lbl">Kelas Terisolasi</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val mono" id="stat-components">1</span>
+            <span class="stat-lbl">Komponen Graf</span>
+          </div>
+        </div>
+        <div id="vulnerability-detail" class="vuln-detail"></div>
+      </section>
+
+      <section class="panel-section compact">
+        <div class="section-title">Bobot Realistis &amp; Struktur Denah</div>
+        <ul class="weight-list mono">
+          <li><span>Lt.1–3 / Lt.4 / Lt.5</span><span>7 Kls / Perpus+5 / 8 Kls</span></li>
+          <li><span>Pintu Masuk Lt.1</span><span>PB (Barat) + PS (Selatan)</span></li>
+          <li><span>Naik / Turun Tangga</span><span>22 dtk / 14 dtk</span></li>
+          <li><span>Lift (tunggu + jalan)</span><span>12 dtk + 3 dtk/lt</span></li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- KONSEP PEMODELAN GRAF ANALYTICS -->
+    <div id="analytics-graph" class="hidden">
+      <div class="chi-hero">
+        <div>
+          <div class="chi-label">Model Matematis Mobilisasi</div>
+          <div class="chi-number mono">G = (V, E, w)</div>
+        </div>
+        <div id="graph-conn-pill" class="bipartite-pill yes">2-CONNECTED</div>
+      </div>
+
+      <section class="panel-section">
+        <div class="section-title">Ukuran Graf Aktif (Real-Time)</div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-val mono" id="gm-vertices">62</span>
+            <span class="stat-lbl">Simpul |V|</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val mono" id="gm-edges">78</span>
+            <span class="stat-lbl">Sisi Fisik |E|</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val mono" id="gm-arcs">210</span>
+            <span class="stat-lbl">Busur Berarah |A|</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val mono" id="gm-spt">61</span>
+            <span class="stat-lbl">Sisi Pohon SPT</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Komposisi Himpunan Simpul (V)</div>
+        <div id="graph-node-legend" class="zone-legend"></div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Struktur Sisi (E) &amp; Derajat Simpul</div>
+        <ul id="graph-edge-breakdown" class="weight-list mono"></ul>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-title">Keterkaitan Algoritma &amp; Aplikasi Pohon</div>
+        <div class="proof-box">
+          <strong>1. Dijkstra → Shortest Path Tree (SPT):</strong> Dari 1 titik asal, Dijkstra membentuk <em>pohon merentang jalur terpendek</em> berisi <code>|V|−1</code> sisi tanpa siklus untuk mobilisasi tercepat.<br/><br/>
+          <strong>2. Tarjan (DFS Tree):</strong> Menelusuri <em>DFS Spanning Tree</em> untuk mendeteksi <strong>Titik Rawan (AP)</strong> &amp; <strong>Jembatan Kritis (Bridge)</strong> ketika koridor atau core vertikal terganggu.
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Bottom Legend Bar -->
+  <footer class="legend-bar surface">
+    <div id="legend-stress" class="legend-items">
+      <span class="legend-chip"><i class="sw sw-origin"></i>Asal / Pintu Masuk Lt.1</span>
+      <span class="legend-chip"><i class="sw sw-target"></i>Tujuan</span>
+      <span class="legend-chip"><i class="sw sw-path"></i>Jalur Terpendek</span>
+      <span class="legend-chip"><i class="sw sw-ap"></i>Titik Rawan / Jembatan</span>
+      <span class="legend-chip"><i class="sw sw-block"></i>Blokir / Terisolasi</span>
+      <span class="legend-chip"><i class="sw sw-toilet"></i>Toilet (Timur)</span>
+    </div>
+    <div id="legend-graph" class="legend-items hidden">
+      <span class="legend-chip"><i class="sw sw-n-room"></i>Simpul Kelas</span>
+      <span class="legend-chip"><i class="sw sw-n-lib"></i>Perpustakaan (Lt.4)</span>
+      <span class="legend-chip"><i class="sw sw-origin"></i>Pintu Masuk (Lt.1)</span>
+      <span class="legend-chip"><i class="sw sw-target"></i>Tangga (↑22s/↓14s)</span>
+      <span class="legend-chip"><i class="sw sw-n-lift"></i>Lift (12s+3s/lt)</span>
+      <span class="legend-chip"><i class="sw sw-toilet"></i>Toilet</span>
+    </div>
+    <div class="controls-tip">Drag: Putar 3D &bull; Scroll: Zoom &bull; Klik Koridor: Blokir/Buka</div>
+  </footer>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

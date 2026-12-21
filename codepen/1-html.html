@@ -1,0 +1,120 @@
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<div id="stage"></div>
+
+  <!-- Top-Left Auto-Synced Presentation Card -->
+  <aside id="info-card" class="info-card glass">
+    <div class="card-kicker">
+      <span id="card-kicker-title" class="kicker-title">Pemodelan Graf G=(V,E,w)</span>
+      <span id="phase-tag" class="phase-tag">MERENGGANG</span>
+    </div>
+
+    <!-- Shown during Graph Model Scenario -->
+    <div id="view-graph-meta">
+      <div class="telemetry-row">
+        <div class="tel-box">
+          <span class="tel-lbl">Simpul |V|</span>
+          <span class="tel-val mono">62</span>
+          <span class="tel-sub">34 Kls · 1 Perpus · Core</span>
+        </div>
+        <div class="tel-box">
+          <span class="tel-lbl">Sisi Fisik |E|</span>
+          <span class="tel-val mono">78</span>
+          <span class="tel-sub">52 Koridor · 180 Busur</span>
+        </div>
+      </div>
+      <div class="telemetry-row">
+        <div class="tel-box">
+          <span class="tel-lbl">Pohon SPT |T|</span>
+          <span class="tel-val mono">61 sisi</span>
+          <span class="tel-sub">Aplikasi Pohon (|V|−1)</span>
+        </div>
+        <div class="tel-box">
+          <span class="tel-lbl">Bobot Asimetris</span>
+          <span class="tel-val mono">↑22s / ↓14s</span>
+          <span class="tel-sub">Lift: 12s + 3s/lt</span>
+        </div>
+      </div>
+      <div class="concept-note">
+        <strong>Konsep Pemodelan Graf:</strong> Ruang kelas, <code>PERPUS</code> (Lt.4), toilet, pintu masuk Lt.1 (<code>PB, PS</code>), tangga (<code>TU, TS</code>), dan lift (<code>LU, LS</code>) dimodelkan sebagai <strong>Simpul (V)</strong>. Koridor cincin bernomor jalan (<code>K{lt}-*</code>) &amp; akses vertikal menjadi <strong>Sisi Berbobot (E, w)</strong>.
+      </div>
+      <div class="room-caption">
+        <strong>Nama Ruang Lt.1:</strong> R101 R. Dosen P. Multimedia · R102 R. Prodi P. Multimedia · R103 R. Prodi Tekkom · R104 R. Dosen Tekkom · R105 R. Dosen RPL · R106 R. Prodi RPL · R107 R. Kerjasama Kelembagaan<br/>
+        <strong>Nama Ruang Lt.2:</strong> R201 Ruang Kelas 2A · R202 R. Microteaching · R203 R. Prodi Mag. PGSD · R204 R. Dosen Mag. PGSD · R205 Ruang Kelas 2B · R206 Lab. RPL · R207 Labkom Bahasa
+      </div>
+    </div>
+
+    <!-- Shown during Animated Navigation / Mobilisasi Scenarios -->
+    <div id="view-route-meta" class="hidden">
+      <div class="route-endpoints">
+        <span id="ep-origin" class="ep-badge origin">PB · Pintu Barat</span>
+        <span style="color:#9e998e">→</span>
+        <span id="ep-target" class="ep-badge target">R506 · Timur Lt.5</span>
+      </div>
+
+      <div class="telemetry-row">
+        <div class="tel-box">
+          <span class="tel-lbl">Waktu Tempuh</span>
+          <span id="tel-time" class="tel-val mono">0 / 62 dtk</span>
+          <span id="tel-dist" class="tel-sub mono">Jarak: 61 m</span>
+        </div>
+        <div class="tel-box">
+          <span class="tel-lbl">Ketahanan (Tarjan)</span>
+          <span id="tel-tarjan" class="tel-val mono">0 AP · 0 Br</span>
+          <span id="tel-compare" class="tel-sub">1.0× Optimal</span>
+        </div>
+      </div>
+
+      <div class="block-lbl">Lintasan Simpul (Ruang / Core):</div>
+      <div id="chip-nodes" class="chip-flow"></div>
+
+      <div class="block-lbl">Lintasan Nama Jalan (Simbol Koridor):</div>
+      <div id="chip-streets" class="chip-flow"></div>
+
+      <div id="route-note" class="concept-note"></div>
+      <div id="route-rooms" class="room-caption hidden"></div>
+    </div>
+  </aside>
+
+  <!-- Top-Right Compact Symbol & Room Legend -->
+  <aside id="legend-card" class="legend-card glass">
+    <div class="legend-head">Simbol Ruang &amp; Graf 3D</div>
+    <ul class="legend-list">
+      <li><span class="lg-left"><i class="sw" style="background:#e2e8f0"></i>Kelas (Lt.1–5)</span><span class="lg-code">R101–R508</span></li>
+      <li><span class="lg-left"><i class="sw" style="background:#38bdf8"></i>Perpustakaan Lt.4</span><span class="lg-code">PERPUS</span></li>
+      <li><span class="lg-left"><i class="sw" style="background:#10b981"></i>Pintu Masuk Lt.1</span><span class="lg-code">PB / PS</span></li>
+      <li><span class="lg-left"><i class="sw" style="background:#f59e0b"></i>Tangga Utara/Sel</span><span class="lg-code">TU / TS</span></li>
+      <li><span class="lg-left"><i class="sw" style="background:#3b82f6"></i>Lift Utara/Sel</span><span class="lg-code">LU / LS</span></li>
+      <li><span class="lg-left"><i class="sw" style="background:#14b8a6"></i>Toilet Timur</span><span class="lg-code">T1–T5</span></li>
+      <li><span class="lg-left"><i class="sw" style="background:#34d399"></i>Koridor (Jalan)</span><span class="lg-code">K{lt}-U/B/T/S</span></li>
+    </ul>
+    <div class="drag-sub">Auto-Orbit &bull; Drag Bebas &bull; Scroll Zoom</div>
+  </aside>
+
+  <!-- Subtle Field-Scale & Orientation Reference -->
+  <div id="scale-badge" class="scale-badge glass mono">1 petak = 0,8 m · Orientasi U/S/B/T</div>
+
+  <!-- Bottom-Center Minimal Scenario Ticker -->
+  <div id="ticker" class="ticker glass">
+    <span id="step-idx" class="step-idx">01 / 05</span>
+    <div class="scenario-meta">
+      <div id="scenario-title" class="scenario-title">KONSEP PEMODELAN GRAF G = (V, E, w)</div>
+      <div id="scenario-sub" class="scenario-sub">Pemetaan Gedung Baru 5 Lantai → 62 Simpul &amp; 78 Sisi Mobilisasi</div>
+    </div>
+    <span id="metric-pill" class="metric-pill safe">|V|=62 &bull; |E|=78</span>
+    <div id="dots" class="dots" aria-label="Pilih Skenario"></div>
+    <button id="btn-explode" class="mini-ctrl" aria-pressed="false" title="Kunci Mode Renggang (Matikan Auto-Tutup)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M12 2L2 7l10 5 10-5-10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/>
+      </svg>
+    </button>
+    <button id="btn-play" class="mini-ctrl" aria-pressed="true" title="Play / Pause Presentasi Otomatis">
+      <svg id="icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
+      </svg>
+      <svg id="icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+        <polygon points="6,4 20,12 6,20"/>
+      </svg>
+    </button>
+    <div id="ticker-progress" class="ticker-progress"></div>
+  </div>

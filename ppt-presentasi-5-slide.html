@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PPT Presentasi 5 Slide — Kelompok 15 (Pemodelan Graf &amp; Jalur Mobilisasi 3D)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #080807;
+      color: #f4f1ea;
+      font-family: "Inter", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #stage-3d {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      z-index: 1;
+    }
+    #stage-3d:active { cursor: grabbing; }
+
+    /* Subtle dark vignette on the left half so typography reads effortlessly over the 3D canvas */
+    .stage-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: linear-gradient(
+        90deg,
+        rgba(8, 8, 7, 0.88) 0%,
+        rgba(8, 8, 7, 0.72) 42%,
+        rgba(8, 8, 7, 0.12) 60%,
+        rgba(8, 8, 7, 0.05) 100%
+      );
+      transition: opacity 0.35s ease;
+    }
+    body.focus-3d .stage-vignette,
+    body.focus-3d .slide-deck {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+    /* Smoked Frosted Glass Card Surface */
+    .glass {
+      background: linear-gradient(145deg, rgba(26, 26, 24, 0.62) 0%, rgba(11, 11, 10, 0.52) 100%);
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 3px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 18px 44px rgba(0, 0, 0, 0.52);
+    }
+
+    /* Left-Side Slide Content Container (48% width, leaves right 52% open for the live 3D building!) */
+    .slide-deck {
+      position: fixed;
+      top: 26px;
+      left: 28px;
+      bottom: 72px;
+      width: min(630px, 48vw);
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      transition: opacity 0.3s ease;
+    }
+
+    .slide {
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      padding: 24px 26px;
+      overflow-y: auto;
+      animation: fadeSlide 0.32s ease;
+    }
+    .slide.active { display: flex; }
+    .slide::-webkit-scrollbar { width: 3px; }
+    .slide::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .kicker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+    }
+    .kicker {
+      font-family: "Barlow Condensed", sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: #a9a49a;
+    }
+    .slide-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border: 1px solid rgba(110, 231, 183, 0.5);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      white-space: nowrap;
+    }
+    .slide-tag.warn { border-color: rgba(240, 184, 101, 0.55); background: rgba(234, 152, 55, 0.16); color: #f0b865; }
+    .slide-tag.danger { border-color: rgba(240, 110, 110, 0.65); background: rgba(224, 72, 72, 0.18); color: #fca5a5; }
+
+    h1.hero-title {
+      font-family: "Barlow Condensed", sans-serif;
+      font-size: 40px;
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+    h2.slide-title {
+      font-family: "Barlow Condensed", sans-serif;
+      font-size: 29px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+    .lead {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #cdc8be;
+      margin-bottom: 14px;
+    }
+    .lead strong { color: #ffffff; }
+
+    /* Progress 1-2-3 Timeline on Slide 1 */
+    .progress-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .prog-card {
+      padding: 10px 11px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-top: 2px solid #10b981;
+    }
+    .prog-card.now {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(110, 231, 183, 0.55);
+      border-top-color: #6ee7b7;
+    }
+    .prog-card .p-step {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      color: #6ee7b7;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+    .prog-card strong {
+      display: block;
+      font-size: 12px;
+      color: #ffffff;
+      margin-bottom: 2px;
+    }
+    .prog-card span {
+      display: block;
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: #bdb8ad;
+    }
+
+    /* Team Grid on Slide 1 */
+    .team-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .member-card {
+      padding: 8px 10px;
+      background: rgba(8, 8, 7, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .member-card strong { font-size: 12px; color: #ffffff; }
+    .member-card span { font-size: 10.5px; color: #9f9a90; }
+
+    /* KPI Metrics Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi-box {
+      padding: 10px 9px;
+      background: rgba(8, 8, 7, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-top: 2px solid rgba(255, 255, 255, 0.4);
+      text-align: center;
+    }
+    .kpi-box.safe { border-top-color: #10b981; }
+    .kpi-box.warn { border-top-color: #f59e0b; }
+    .kpi-box.danger { border-top-color: #ef4444; }
+    .kpi-val {
+      display: block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 21px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+    .kpi-lbl {
+      display: block;
+      font-size: 10px;
+      color: #b4afa4;
+      margin-top: 3px;
+    }
+
+    /* Formula & Highlight Strips */
+    .formula-bar {
+      padding: 9px 12px;
+      background: rgba(8, 8, 7, 0.46);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-left: 3px solid #38bdf8;
+      font-size: 11.8px;
+      line-height: 1.45;
+      color: #e6e2d8;
+      margin-bottom: 11px;
+    }
+    .formula-bar strong { color: #ffffff; }
+    .formula-bar code { color: #6ee7b7; font-family: "JetBrains Mono", monospace; font-size: 11px; }
+
+    /* Subtle field-scale reference note */
+    .field-ref {
+      margin-top: 8px;
+      font-size: 10px;
+      line-height: 1.4;
+      color: #8f8a80;
+      letter-spacing: 0.015em;
+    }
+
+    /* Compact Data Tables */
+    table.data-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      margin-bottom: 10px;
+    }
+    table.data-tbl th {
+      text-align: left;
+      padding: 6px 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: "Barlow Condensed", sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+    table.data-tbl td {
+      padding: 5.5px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      color: #dad6cc;
+      vertical-align: top;
+    }
+    table.data-tbl tr:nth-child(even) td { background: rgba(255, 255, 255, 0.025); }
+    .pill-ok { color: #6ee7b7; font-weight: 600; }
+    .pill-warn { color: #f0b865; font-weight: 600; }
+    .pill-bad { color: #fca5a5; font-weight: 600; }
+
+    /* Interactive Scenario Cards on Slide 3 */
+    .sc-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .sc-card {
+      text-align: left;
+      width: 100%;
+      padding: 9px 11px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      color: #d8d4ca;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .sc-card:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.3); }
+    .sc-card.active {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.07) 100%);
+      border-color: rgba(245, 242, 236, 0.82);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    .sc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+    .sc-head strong { font-size: 12.2px; color: #ffffff; }
+    .sc-metric { font-family: "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 600; }
+    .sc-path { font-family: "JetBrains Mono", monospace; font-size: 10px; color: #6ee7b7; }
+
+    /* Head-to-Head Comparison Bars (Slide 4) */
+    .bar-compare {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 8px 0 12px;
+      padding: 11px 12px;
+      background: rgba(8, 8, 7, 0.44);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .bar-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 1px;
+    }
+
+    /* Alert & Takeaway List (Slide 5) */
+    .danger-alert {
+      padding: 10px 12px;
+      background: linear-gradient(90deg, rgba(224, 72, 72, 0.22) 0%, rgba(15, 15, 14, 0.45) 100%);
+      border: 1px solid rgba(240, 110, 110, 0.45);
+      border-left: 3px solid #ef4444;
+      margin-bottom: 10px;
+      font-size: 11.8px;
+      line-height: 1.45;
+    }
+    .danger-alert strong { color: #fecaca; }
+
+    .takeaways {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 11.5px;
+      color: #ddd9cf;
+    }
+    .takeaways li {
+      padding-left: 14px;
+      position: relative;
+      line-height: 1.42;
+    }
+    .takeaways li::before {
+      content: "▪";
+      position: absolute;
+      left: 0;
+      color: #6ee7b7;
+    }
+    .takeaways strong { color: #ffffff; }
+
+    .slide-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      margin-top: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.10);
+      font-size: 10.5px;
+      color: #9e998e;
+    }
+
+    /* Top-Right Live 3D View Badge */
+    .viewport-badge {
+      position: fixed;
+      top: 22px;
+      right: 24px;
+      z-index: 6;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      color: #dcd8ce;
+      pointer-events: none;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+    .vp-label {
+      font-family: "Barlow Condensed", sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    /* Bottom Presentation Navigation Bar */
+    .nav-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+    }
+    .nav-btn {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f4f1ea;
+      padding: 5px 11px;
+      font-family: "Barlow Condensed", sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .nav-btn:hover,
+    .nav-btn.active {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.82);
+      color: #ffffff;
+    }
+    .slide-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 6px;
+    }
+    .s-dot {
+      width: 24px;
+      height: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .s-dot.active {
+      width: 38px;
+      background: #ffffff;
+      border-color: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
+    }
+    .slide-counter {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      color: #c8c3b8;
+      min-width: 48px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <!-- Fullscreen Interactive Three.js 3D Building Canvas -->
+  <div id="stage-3d"></div>
+  <div class="stage-vignette"></div>
+
+  <!-- Top-Right Live 3D Indicator -->
+  <div class="viewport-badge glass">
+    <span class="live-dot"></span>
+    <span id="vp-state-label" class="vp-label">MODEL 3D INTERAKTIF • GEDUNG 5 LANTAI</span>
+  </div>
+
+  <!-- 5-Slide Presentation Deck (Left Half) -->
+  <main class="slide-deck">
+    <!-- SLIDE 1: COVER & PROGRESS 1-3 -->
+    <section class="slide glass active" data-slide="0">
+      <div>
+        <div class="kicker-row">
+          <span class="kicker">Matematika Diskrit • Topik: Aplikasi Pohon</span>
+          <span class="slide-tag">KELOMPOK 15 • UPI CIBIRU</span>
+        </div>
+        <h1 class="hero-title">Pemodelan Graf &amp; Ketahanan Jalur Mobilisasi Gedung Baru 5 Lantai</h1>
+        <p class="lead">
+          Analisis jalur tercepat (<strong>Algoritma Dijkstra / Shortest Path Tree</strong>) dan deteksi titik rawan isolasi (<strong>Algoritma Tarjan</strong>) pada denah cincin 5 lantai berbasis visualisasi 3D interaktif.
+        </p>
+
+        <div class="progress-strip">
+          <div class="prog-card">
+            <div class="p-step">PROGRESS 1 ✓</div>
+            <strong>Perencanaan</strong>
+            <span>Pembagian tugas, penentuan judul &amp; Gantt chart.</span>
+          </div>
+          <div class="prog-card">
+            <div class="p-step">PROGRESS 2 ✓</div>
+            <strong>Observasi Lapangan</strong>
+            <span>Validasi denah 5 lantai, hipotesis awal &amp; solusi.</span>
+          </div>
+          <div class="prog-card now">
+            <div class="p-step">PROGRESS 3 (AKTIF)</div>
+            <strong>Perhitungan &amp; 3D</strong>
+            <span>Formulasi graf, uji Dijkstra–Tarjan &amp; validasi komputasi.</span>
+          </div>
+        </div>
+
+        <div class="team-grid">
+          <div class="member-card"><strong>Gheysar Vattan Firdaus D.</strong><span class="mono">NIM 2607775</span></div>
+          <div class="member-card"><strong>Maulana Akbar</strong><span class="mono">NIM 2608319</span></div>
+          <div class="member-card"><strong>Muhammad Syafiq Ghazwani</strong><span class="mono">NIM 2603698</span></div>
+          <div class="member-card"><strong>Aric Rashad</strong><span class="mono">NIM 2606080</span></div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span class="mono">Live 3D Prototype: hcyxdd.csb.app</span>
+        <span>Slide 01 / 05</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: FORMULASI MODEL GRAF G=(V,E,w) -->
+    <section class="slide glass" data-slide="1">
+      <div>
+        <div class="kicker-row">
+          <span class="kicker">01 • Konsep Pemodelan Matematis</span>
+          <span class="slide-tag">G = (V, E, w) • X-RAY 3D</span>
+        </div>
+        <h2 class="slide-title">Transformasi Denah 5 Lantai ke Graf Berbobot</h2>
+
+        <div class="kpi-grid">
+          <div class="kpi-box safe"><span class="kpi-val">62</span><span class="kpi-lbl">Simpul |V|</span></div>
+          <div class="kpi-box"><span class="kpi-val">78</span><span class="kpi-lbl">Sisi Fisik |E|</span></div>
+          <div class="kpi-box"><span class="kpi-val">180</span><span class="kpi-lbl">Busur |A|</span></div>
+          <div class="kpi-box safe"><span class="kpi-val">61</span><span class="kpi-lbl">Sisi SPT |T|</span></div>
+        </div>
+
+        <div class="formula-bar">
+          <strong>Partisi Simpul |V|:</strong> 34 Kelas (<code>R101–R508</code>) + 1 Perpustakaan Lt.4 (<code>PERPUS</code>) + 5 Toilet (<code>T1–T5</code>) + 10 Tangga (<code>TU/TS</code>) + 10 Lift (<code>LU/LS</code>) + 2 Pintu Lt.1 (<code>PB, PS</code>).<br/>
+          <strong>Invarians Graf:</strong> Handshaking Lemma <code>∑ deg(v) = 2|E| = 156</code> (<code>d̄ = 2,52</code>) · Teorema Pohon SPT <code>|E(T)| = |V| − 1 = 61</code>.
+        </div>
+
+        <table class="data-tbl">
+          <thead>
+            <tr><th>Jenis Ruas / Simbol Jalan</th><th>Bobot Waktu w<sub>t</sub></th><th>Jarak w<sub>d</sub></th><th>Karakteristik</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Koridor Pendek (<code>K1-B2/B3</code>, <code>K5-B*</code>)</td><td class="mono">5–6 dtk</td><td class="mono">6–7 m</td><td>Simetris (2 arah)</td></tr>
+            <tr><td>Koridor Standar / Panjang (<code>K*-*</code>)</td><td class="mono">8 / 11 dtk</td><td class="mono">10 / 14 m</td><td>52 ruas bernama jalan</td></tr>
+            <tr><td>Akses Lobi Lift (<code>AL{lt}-U/S</code>)</td><td class="mono">4 dtk</td><td class="mono">4 m</td><td>Transisi tangga ↔ lift</td></tr>
+            <tr><td><strong>Tangga Vertikal (<code>TGU/TGS</code>)</strong></td><td class="mono pill-warn">↑22 / ↓14 dtk</td><td class="mono">14 m</td><td><strong>Asimetris</strong> (naik ≠ turun)</td></tr>
+            <tr><td><strong>Lift Langsung (<code>LFU/LFS</code>)</strong></td><td class="mono pill-ok">12 + 3|g−f| dtk</td><td class="mono">4|g−f| m</td><td>40 busur multi-lantai</td></tr>
+          </tbody>
+        </table>
+        <div class="field-ref">Skala lapangan: 1 petak = 0,8 m (Denah Evakuasi Gedung Perkuliahan B Lt.1–2, orientasi diputar 90° searah jarum jam)</div>
+      </div>
+      <div class="slide-foot">
+        <span>Kanan: Visualisasi X-Ray 62 Simpul &amp; 78 Sisi di 3D</span>
+        <span>Slide 02 / 05</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: DIJKSTRA & POHON SPT (S1 vs S2 vs S3) -->
+    <section class="slide glass" data-slide="2">
+      <div>
+        <div class="kicker-row">
+          <span class="kicker">02 • Optimasi Rute &amp; Aplikasi Pohon</span>
+          <span class="slide-tag">DIJKSTRA &amp; SHORTEST PATH TREE</span>
+        </div>
+        <h2 class="slide-title">Uji Rute Tercepat: Normal vs Mati Listrik</h2>
+
+        <div class="formula-bar">
+          <strong>Relaksasi Dijkstra:</strong> <code>d[v] = min(d[v], d[u] + w_t(u, v))</code> → membentuk <strong>Shortest Path Tree (SPT)</strong> bebas siklus berakar di <code>PB</code> (61 sisi normal; 51 sisi saat lift padam).
+        </div>
+
+        <div class="sc-stack">
+          <button class="sc-card active" data-sub-sc="s1">
+            <div class="sc-head">
+              <strong>S1 — Operasi Normal (PB Lt.1 → R506 Lt.5)</strong>
+              <span class="sc-metric pill-ok">62 dtk • 61 m • 1,00×</span>
+            </div>
+            <div class="sc-path">K1-B2(6) → K1-B1(8) → K1-U1(8) → AL1-U(4) → LFU(1↑5: 24) → AL5-U(4) → K5-U2(8)</div>
+          </button>
+
+          <button class="sc-card" data-sub-sc="s2">
+            <div class="sc-head">
+              <strong>S2 — Mati Listrik (PB Lt.1 → R506 Lt.5)</strong>
+              <span class="sc-metric pill-warn">118 dtk • 93 m • 1,90×</span>
+            </div>
+            <div class="sc-path">Lift nonaktif → naik Tangga Utara 4 lantai: TGU(1↑2→3→4→5) = 4×22 = 88 dtk</div>
+          </button>
+
+          <button class="sc-card" data-sub-sc="s3">
+            <div class="sc-head">
+              <strong>S3 — Mati Listrik ke Perpustakaan (PB → PERPUS Lt.4)</strong>
+              <span class="sc-metric pill-warn">96 dtk vs 59 dtk • 1,63×</span>
+            </div>
+            <div class="sc-path">K1-B2 → K1-B1 → K1-U1 → TGU(1↑2→3→4: 66 dtk) → K4-U1 (79 m)</div>
+          </button>
+        </div>
+
+        <div class="formula-bar" style="border-left-color:#10b981; margin-bottom:0;">
+          <strong>Hasil Ketahanan (S1–S3):</strong> Pemadaman listrik tunggal memperlambat mobilisasi hingga <strong>1,90×</strong>, tetapi gedung tetap <strong>2-Connected</strong> (<code>0 AP</code>, <code>0 Jembatan Kritis</code>, <code>0 Terisolasi</code>).
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>Klik kartu S1 / S2 / S3 untuk ganti animasi rute 3D langsung</span>
+        <span>Slide 03 / 05</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: TARJAN S4 GANGGUAN GANDA & TEMUAN PERPUS LT.4 -->
+    <section class="slide glass" data-slide="3">
+      <div>
+        <div class="kicker-row">
+          <span class="kicker">03 • Analisis Kerentanan DFS Tree (Tarjan)</span>
+          <span class="slide-tag warn">S4 • GANGGUAN GANDA LT.3</span>
+        </div>
+        <h2 class="slide-title">Deteksi Titik Rawan &amp; Efek Pintas Perpustakaan Lt.4</h2>
+
+        <div class="kpi-grid">
+          <div class="kpi-box warn"><span class="kpi-val">103s</span><span class="kpi-lbl">vs 11s Normal</span></div>
+          <div class="kpi-box warn"><span class="kpi-val">9,36×</span><span class="kpi-lbl">Rasio Memutar</span></div>
+          <div class="kpi-box danger"><span class="kpi-val">6</span><span class="kpi-lbl">Titik Rawan (AP)</span></div>
+          <div class="kpi-box danger"><span class="kpi-val">8</span><span class="kpi-lbl">Jembatan Kritis</span></div>
+        </div>
+
+        <div class="formula-bar" style="border-left-color:#f59e0b;">
+          <strong>Kriteria Tarjan (S4: Mati Listrik + Blokir <code>K3-B2</code> &amp; <code>K3-T2</code>):</strong><br/>
+          • <strong>Bridge</strong> <code>low[v] &gt; disc[u]</code> (8 ruas cabang buntu Lt.3, mis. <code>K3-U1</code>: 23&gt;22)<br/>
+          • <strong>Articulation Point</strong> <code>low[v] ≥ disc[u]</code> → <code>{TU3, R301, R305, TS3, R304, R307}</code>
+        </div>
+
+        <div class="bar-compare">
+          <div style="font-family:'Barlow Condensed',sans-serif; font-size:13px; letter-spacing:0.07em; text-transform:uppercase; color:#ffffff;">
+            Temuan Rekayasa Utama — Perbandingan Rute Memutar R302 → R303
+          </div>
+          <div>
+            <div class="bar-row-head">
+              <span><strong>Kandidat A: Naik via Lt.4 (PERPUS)</strong> — 2 segmen barat (19 dtk)</span>
+              <strong class="mono pill-ok">103 dtk (Hemat 8s!)</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:92.8%; background:linear-gradient(90deg,#10b981,#34d399);"></div></div>
+          </div>
+          <div>
+            <div class="bar-row-head">
+              <span>Kandidat B: Turun via Lt.2 — 3 segmen barat (27 dtk)</span>
+              <span class="mono" style="color:#a9a49a;">111 dtk</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%; background:rgba(148,163,184,0.45);"></div></div>
+          </div>
+          <div style="font-size:10.8px; color:#c8c3b8; line-height:1.4;">
+            Lintasan optimal: <span class="mono" style="color:#6ee7b7;">K3-B1 → K3-U1 → TGU(3↑4) → K4-U1 → K4-B1 → K4-B2 → K4-S1 → TGS(4↓3) → K3-S1 → K3-B3</span>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot">
+        <span>Kanan: Barikade merah Lt.3 + 6 AP oranye + jalur memutar lewat Lt.4</span>
+        <span>Slide 04 / 05</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: S5 ISOLASI TOTAL, VALIDASI KOMPUTASI & KESIMPULAN -->
+    <section class="slide glass" data-slide="4">
+      <div>
+        <div class="kicker-row">
+          <span class="kicker">04 • Ambang Isolasi, Validasi &amp; Kesimpulan</span>
+          <span class="slide-tag danger">S5 • 4 KELAS TERISOLASI</span>
+        </div>
+        <h2 class="slide-title">Validasi Komputasi &amp; Kesimpulan Akhir</h2>
+
+        <div class="danger-alert">
+          <strong>Skenario S5 (S4 + Tutup Tangga Utara):</strong> Graf pecah menjadi <strong>2 Komponen</strong> (<strong>10 AP</strong>, <strong>12 Bridge</strong>). Empat kelas sayap Utara Lt.3 (<code>R301, R302, R305, R306</code>) <strong>terisolasi total</strong> dari pintu keluar Lt.1 (SPT menyusut jadi <code>4 sisi</code>).
+        </div>
+
+        <table class="data-tbl">
+          <thead>
+            <tr><th>Skenario</th><th>Manual vs Program</th><th>Galat Δ</th><th>AP / Br</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>S1</strong> Normal (<code>PB→R506</code>)</td><td class="mono">62s / 61m</td><td class="mono pill-ok">0,00</td><td class="mono">0 / 0</td><td class="pill-ok">VALID</td></tr>
+            <tr><td><strong>S2</strong> Mati Listrik (<code>PB→R506</code>)</td><td class="mono">118s / 93m</td><td class="mono pill-ok">0,00</td><td class="mono">0 / 0</td><td class="pill-ok">VALID</td></tr>
+            <tr><td><strong>S3</strong> Mati Listrik (<code>PB→PERPUS</code>)</td><td class="mono">96s / 79m</td><td class="mono pill-ok">0,00</td><td class="mono">0 / 0</td><td class="pill-ok">VALID</td></tr>
+            <tr><td><strong>S4</strong> Gangguan Ganda (<code>R302→R303</code>)</td><td class="mono">103s / 112m</td><td class="mono pill-ok">0,00</td><td class="mono">6 / 8</td><td class="pill-ok">VALID</td></tr>
+            <tr><td><strong>S5</strong> Isolasi Sayap (<code>R302→PB</code>)</td><td class="mono">∞ (4 isolasi)</td><td class="mono pill-ok">0,00</td><td class="mono">10 / 12</td><td class="pill-bad">TERPUTUS</td></tr>
+          </tbody>
+        </table>
+
+        <ul class="takeaways">
+          <li><strong>Validasi 100% Akurat:</strong> Hitungan manual &amp; program identik (<code>Δ = 0,00</code>), Dijkstra <code>&lt;1 ms</code>, Tarjan linear <code>O(|V|+|E|)</code> (140 operasi).</li>
+          <li><strong>Ketahanan vs Risiko:</strong> Gedung tahan gangguan tunggal, namun kombinasi blokir cincin Lt.3 + 1 poros tangga langsung mengisolasi 4 ruang kelas.</li>
+          <li><strong>Implikasi Manajemen:</strong> Koridor <code>K3-B2/K3-T2</code> &amp; <code>Tangga Utara</code> wajib dijaga bebas hambatan secara bersamaan saat pemadaman listrik.</li>
+        </ul>
+      </div>
+      <div class="slide-foot">
+        <span>Tekan <strong>H</strong> untuk sembunyikan slide &amp; putar gedung 3D bebas</span>
+        <span>Slide 05 / 05</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Presentation Navigation Bar -->
+  <nav class="nav-bar glass" aria-label="Navigasi Slide">
+    <button id="btn-prev" class="nav-btn">← Prev</button>
+    <div id="slide-dots" class="slide-dots"></div>
+    <span id="slide-counter" class="slide-counter">1 / 5</span>
+    <button id="btn-next" class="nav-btn">Next →</button>
+    <button id="btn-focus-3d" class="nav-btn" title="Sembunyikan teks slide untuk demo 3D bebas (Tombol H)">Fokus 3D</button>
+  </nav>
+
+  <script type="module">
+    import * as THREE from "https://esm.sh/three@0.186.0";
+    import { OrbitControls } from "https://esm.sh/three@0.186.0/examples/jsm/controls/OrbitControls.js";
+    import { RoomEnvironment } from "https://esm.sh/three@0.186.0/examples/jsm/environments/RoomEnvironment.js";
+
+    const params = new URLSearchParams(window.location.search);
+    const isExportMode = params.get("export") === "1";
+    if (isExportMode) {
+      document.querySelector(".nav-bar").style.display = "none";
+    }
+
+    /* ===================== 1. EXACT 5-FLOOR GRAPH ENGINE ===================== */
+    const NUM_FLOORS = 5;
+    const LAYOUT = {
+      floorHeight: 3.7,
+      explodedGap: 2.45,
+      baseY: 0.55,
+      width: 21.6,
+      depth: 26.8,
+      westRoomX: -8.1, eastRoomX: 8.1,
+      westCorrX: -5.1, eastCorrX: 5.1,
+      northCorrZ: -8.2, southCorrZ: 8.2,
+      zRow1: -10.5, zRow2: -5.1, zMid: 0.0, zToilet: 2.5, zRow3: 5.1, zRow4: 10.5,
+      perpusCenterZ: -5.2, perpusDepth: 14.4,
+      stairX: -1.65, liftX: 1.55, northCoreZ: -10.8, southCoreZ: 10.8,
+      westEntranceX: -10.5, westEntranceZ: 0.0, southEntranceX: 4.5, southEntranceZ: 11.4,
+    };
+
+    const floorY = (f, k = 0) => LAYOUT.baseY + f * (LAYOUT.floorHeight + k * LAYOUT.explodedGap);
+    const toiletId = (f) => `T${f + 1}`;
+    const stairNorthId = (f) => `TU${f + 1}`;
+    const liftNorthId = (f) => `LU${f + 1}`;
+    const stairSouthId = (f) => `TS${f + 1}`;
+    const liftSouthId = (f) => `LS${f + 1}`;
+    const PB = "PB", PS = "PS", PERPUS = "PERPUS";
+    const edgeKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+    function getFloorSpec(f) {
+      const fl = f + 1;
+      if (f === 3) {
+        return {
+          west: [
+            { id: PERPUS, isLibrary: true, z: LAYOUT.perpusCenterZ, corrZ: LAYOUT.northCorrZ, boxDepth: LAYOUT.perpusDepth },
+            { id: "R401", z: LAYOUT.zRow3, corrZ: LAYOUT.zRow3, boxDepth: 4.1 },
+            { id: "R402", z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1 },
+          ],
+          east: [
+            { id: "R403", z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1 },
+            { id: "R404", z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1 },
+            { id: "R405", z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1 },
+          ],
+        };
+      }
+      if (f === 4) {
+        return {
+          west: [
+            { id: "R501", z: -10.5, corrZ: LAYOUT.northCorrZ, boxDepth: 3.9 },
+            { id: "R502", z: -5.25, corrZ: -5.25, boxDepth: 3.9 },
+            { id: "R503", z: 0.0, corrZ: 0.0, boxDepth: 3.9 },
+            { id: "R504", z: 5.25, corrZ: 5.25, boxDepth: 3.9 },
+            { id: "R505", z: 10.5, corrZ: LAYOUT.southCorrZ, boxDepth: 3.9 },
+          ],
+          east: [
+            { id: "R506", z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1 },
+            { id: "R507", z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1 },
+            { id: "R508", z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1 },
+          ],
+        };
+      }
+      return {
+        west: [
+          { id: `R${fl}01`, z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1 },
+          { id: `R${fl}02`, z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1 },
+          { id: `R${fl}03`, z: LAYOUT.zRow3, corrZ: LAYOUT.zRow3, boxDepth: 4.1 },
+          { id: `R${fl}04`, z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1 },
+        ],
+        east: [
+          { id: `R${fl}05`, z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1 },
+          { id: `R${fl}06`, z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1 },
+          { id: `R${fl}07`, z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1 },
+        ],
+      };
+    }
+
+    function createModel() {
+      const nodes = new Map(), roomsByFloor = Array.from({ length: NUM_FLOORS }, () => []), corridorSegments = [];
+      for (let f = 0; f < NUM_FLOORS; f++) {
+        const fl = f + 1, y = floorY(f, 0), spec = getFloorSpec(f);
+        for (const r of spec.west) {
+          const n = { id: r.id, type: "room", isLibrary: Boolean(r.isLibrary), wing: "west", floor: f, boxDepth: r.boxDepth, pos: { x: LAYOUT.westCorrX, y, z: r.corrZ }, roomCenter: { x: LAYOUT.westRoomX, y: y + 1.35, z: r.z } };
+          nodes.set(r.id, n); roomsByFloor[f].push(n);
+        }
+        for (const r of spec.east) {
+          const n = { id: r.id, type: "room", isLibrary: false, wing: "east", floor: f, boxDepth: r.boxDepth, pos: { x: LAYOUT.eastCorrX, y, z: r.corrZ }, roomCenter: { x: LAYOUT.eastRoomX, y: y + 1.35, z: r.z } };
+          nodes.set(r.id, n); roomsByFloor[f].push(n);
+        }
+        const tId = toiletId(f);
+        nodes.set(tId, { id: tId, type: "toilet", floor: f, pos: { x: LAYOUT.eastCorrX, y, z: LAYOUT.zToilet }, roomCenter: { x: LAYOUT.eastRoomX, y: y + 1.35, z: LAYOUT.zToilet } });
+        nodes.set(stairNorthId(f), { id: stairNorthId(f), type: "stair", side: "north", floor: f, pos: { x: LAYOUT.stairX, y, z: LAYOUT.northCorrZ } });
+        nodes.set(liftNorthId(f), { id: liftNorthId(f), type: "lift", side: "north", floor: f, pos: { x: LAYOUT.liftX, y, z: LAYOUT.northCorrZ } });
+        nodes.set(stairSouthId(f), { id: stairSouthId(f), type: "stair", side: "south", floor: f, pos: { x: LAYOUT.stairX, y, z: LAYOUT.southCorrZ } });
+        nodes.set(liftSouthId(f), { id: liftSouthId(f), type: "lift", side: "south", floor: f, pos: { x: LAYOUT.liftX, y, z: LAYOUT.southCorrZ } });
+        if (f === 0) {
+          nodes.set(PB, { id: PB, type: "entrance", floor: 0, pos: { x: LAYOUT.westCorrX, y, z: LAYOUT.zMid }, doorPos: { x: LAYOUT.westEntranceX, y, z: LAYOUT.westEntranceZ } });
+          nodes.set(PS, { id: PS, type: "entrance", floor: 0, pos: { x: LAYOUT.southEntranceX, y, z: LAYOUT.southCorrZ }, doorPos: { x: LAYOUT.southEntranceX, y, z: LAYOUT.southEntranceZ } });
+        }
+        const pushSeg = (code, a, b, time) => corridorSegments.push({ key: edgeKey(a, b), code, a, b, floor: f, time });
+        const fW = spec.west[0].id, lW = spec.west[spec.west.length - 1].id;
+        const fE = spec.east[0].id, sE = spec.east[1].id, lE = spec.east[spec.east.length - 1].id;
+        pushSeg(`K${fl}-U1`, fW, stairNorthId(f), 8); pushSeg(`K${fl}-U2`, stairNorthId(f), fE, 8);
+        if (f === 0) {
+          pushSeg("K1-B1", "R101", "R102", 8); pushSeg("K1-B2", "R102", PB, 6); pushSeg("K1-B3", PB, "R103", 6); pushSeg("K1-B4", "R103", "R104", 8);
+        } else if (f === 3) {
+          pushSeg("K4-B1", PERPUS, "R401", 11); pushSeg("K4-B2", "R401", "R402", 8);
+        } else if (f === 4) {
+          pushSeg("K5-B1", "R501", "R502", 6); pushSeg("K5-B2", "R502", "R503", 6); pushSeg("K5-B3", "R503", "R504", 6); pushSeg("K5-B4", "R504", "R505", 6);
+        } else {
+          pushSeg(`K${fl}-B1`, `R${fl}01`, `R${fl}02`, 8); pushSeg(`K${fl}-B2`, `R${fl}02`, `R${fl}03`, 11); pushSeg(`K${fl}-B3`, `R${fl}03`, `R${fl}04`, 8);
+        }
+        pushSeg(`K${fl}-T1`, fE, sE, 8); pushSeg(`K${fl}-T2`, sE, tId, 11); pushSeg(`K${fl}-T3`, tId, lE, 11);
+        pushSeg(`K${fl}-S1`, lW, stairSouthId(f), 8);
+        if (f === 0) { pushSeg("K1-S2", stairSouthId(0), PS, 6); pushSeg("K1-S3", PS, lE, 5); }
+        else pushSeg(`K${fl}-S2`, stairSouthId(f), lE, 8);
+      }
+      return { nodes, roomsByFloor, allRooms: roomsByFloor.flat(), corridorSegments };
+    }
+
+    function evaluate(model, sc) {
+      const dir = new Map(), und = new Map(), active = new Set();
+      const addN = (id) => { active.add(id); if (!dir.has(id)) dir.set(id, []); if (!und.has(id)) und.set(id, []); };
+      for (const r of model.allRooms) addN(r.id);
+      for (let f = 0; f < NUM_FLOORS; f++) {
+        addN(toiletId(f)); addN(stairNorthId(f)); addN(stairSouthId(f));
+        if (sc.northLiftOn) addN(liftNorthId(f));
+        if (sc.southLiftOn) addN(liftSouthId(f));
+      }
+      addN(PB); addN(PS);
+
+      const addD = (a, b, time, kind, meta = {}) => { if (active.has(a) && active.has(b)) dir.get(a).push({ to: b, time, kind, ...meta }); };
+      const addU = (a, b, kind) => { if (active.has(a) && active.has(b)) { const k = edgeKey(a, b); und.get(a).push({ to: b, key: k, kind }); und.get(b).push({ to: a, key: k, kind }); } };
+      const blocked = new Set(sc.blocked || []);
+      for (const s of model.corridorSegments) {
+        if (blocked.has(s.key)) continue;
+        addD(s.a, s.b, s.time, "corridor", { key: s.key }); addD(s.b, s.a, s.time, "corridor", { key: s.key }); addU(s.a, s.b, "corridor");
+      }
+      for (let f = 0; f < NUM_FLOORS; f++) {
+        if (sc.northLiftOn) { addD(stairNorthId(f), liftNorthId(f), 4, "lift-access"); addD(liftNorthId(f), stairNorthId(f), 4, "lift-access"); addU(stairNorthId(f), liftNorthId(f), "lift-access"); }
+        if (sc.southLiftOn) { addD(stairSouthId(f), liftSouthId(f), 4, "lift-access"); addD(liftSouthId(f), stairSouthId(f), 4, "lift-access"); addU(stairSouthId(f), liftSouthId(f), "lift-access"); }
+      }
+      for (let f = 0; f < NUM_FLOORS - 1; f++) {
+        if (sc.northStairOn) { addD(stairNorthId(f), stairNorthId(f + 1), 22, "stair-up", { side: "north" }); addD(stairNorthId(f + 1), stairNorthId(f), 14, "stair-down", { side: "north" }); addU(stairNorthId(f), stairNorthId(f + 1), "stair"); }
+        if (sc.southStairOn) { addD(stairSouthId(f), stairSouthId(f + 1), 22, "stair-up", { side: "south" }); addD(stairSouthId(f + 1), stairSouthId(f), 14, "stair-down", { side: "south" }); addU(stairSouthId(f), stairSouthId(f + 1), "stair"); }
+      }
+      for (let f = 0; f < NUM_FLOORS; f++) {
+        for (let g = 0; g < NUM_FLOORS; g++) {
+          if (f === g) continue;
+          const t = 12 + Math.abs(g - f) * 3;
+          if (sc.northLiftOn) addD(liftNorthId(f), liftNorthId(g), t, "lift-ride", { side: "north" });
+          if (sc.southLiftOn) addD(liftSouthId(f), liftSouthId(g), t, "lift-ride", { side: "south" });
+        }
+        if (f < NUM_FLOORS - 1) {
+          if (sc.northLiftOn) addU(liftNorthId(f), liftNorthId(f + 1), "lift-shaft");
+          if (sc.southLiftOn) addU(liftSouthId(f), liftSouthId(f + 1), "lift-shaft");
+        }
+      }
+
+      const dist = new Map([...dir.keys()].map((k) => [k, Infinity])), prev = new Map(), vis = new Set();
+      if (sc.originId && dist.has(sc.originId)) dist.set(sc.originId, 0);
+      while (true) {
+        let u = null, best = Infinity;
+        for (const [k, d] of dist) if (!vis.has(k) && d < best) { best = d; u = k; }
+        if (!u) break;
+        vis.add(u);
+        for (const e of dir.get(u)) if (!vis.has(e.to) && best + e.time < dist.get(e.to)) { dist.set(e.to, best + e.time); prev.set(e.to, { from: u, edge: e }); }
+      }
+      const sptEdges = [...prev.entries()].map(([to, info]) => ({ from: info.from, to, edge: info.edge }));
+      const steps = [], reachable = Boolean(sc.targetId) && Number.isFinite(dist.get(sc.targetId));
+      if (reachable) {
+        let cur = sc.targetId;
+        while (cur !== sc.originId) { const p = prev.get(cur); if (!p) break; steps.push({ from: p.from, to: cur, ...p.edge }); cur = p.from; }
+        steps.reverse();
+      }
+
+      const disc = new Map(), low = new Map(), parent = new Map(), aps = new Set(), bridges = new Set(), comps = [];
+      let tm = 0;
+      const dfs = (u, c) => {
+        disc.set(u, tm); low.set(u, tm++); c.push(u);
+        let ch = 0;
+        for (const { to: v, key } of und.get(u)) {
+          if (!disc.has(v)) {
+            ch++; parent.set(v, u); dfs(v, c);
+            low.set(u, Math.min(low.get(u), low.get(v)));
+            if ((!parent.has(u) && ch > 1) || (parent.has(u) && low.get(v) >= disc.get(u))) aps.add(u);
+            if (low.get(v) > disc.get(u)) bridges.add(key);
+          } else if (v !== parent.get(u)) low.set(u, Math.min(low.get(u), disc.get(v)));
+        }
+      };
+      for (const id of und.keys()) if (!disc.has(id)) { const c = []; dfs(id, c); comps.push(c); }
+      comps.sort((a, b) => (b.includes(PB) ? 1000 : 0) + b.length - ((a.includes(PB) ? 1000 : 0) + a.length));
+      const isolated = new Set();
+      for (let i = 1; i < comps.length; i++) for (const id of comps[i]) if (model.nodes.get(id)?.type === "room") isolated.add(id);
+      return { active, und, sptEdges, reachable, steps, aps, bridges, isolated, blocked };
+    }
+
+    /* ===================== 2. THREE.JS r186 SCENE (OFFSET RIGHT FOR SLIDE BALANCE) ===================== */
+    const container = document.getElementById("stage-3d");
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090908);
+    scene.fog = new THREE.FogExp2(0x090908, 0.0062);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+    scene.environmentIntensity = 0.44;
+    roomEnv.dispose(); pmrem.dispose();
+
+    const camera = new THREE.PerspectiveCamera(38, container.clientWidth / container.clientHeight, 0.1, 280);
+    // Offset view frustum slightly left so the 3D building sits proudly in the RIGHT half of the screen!
+    function applyCameraOffset() {
+      const w = container.clientWidth || 1920, h = container.clientHeight || 1080;
+      const focus3D = document.body.classList.contains("focus-3d");
+      if (focus3D) {
+        camera.clearViewOffset();
+      } else {
+        camera.setViewOffset(w, h, -Math.round(w * 0.21), 0, w, h);
+      }
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    camera.position.set(42, 33, 46);
+    applyCameraOffset();
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 10.5, 0);
+    controls.minDistance = 22;
+    controls.maxDistance = 120;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.autoRotate = !isExportMode;
+    controls.autoRotateSpeed = 0.65;
+    controls.update();
+
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.0));
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.3);
+    keyLight.position.set(28, 52, 30);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -30; keyLight.shadow.camera.right = 30;
+    keyLight.shadow.camera.top = 34; keyLight.shadow.camera.bottom = -26;
+    keyLight.shadow.normalBias = 0.03;
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.9);
+    rimLight.position.set(-30, 26, -26);
+    scene.add(rimLight);
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshStandardMaterial({ color: 0x0b0b0a, roughness: 0.94, metalness: 0.04 }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+    scene.add(ground);
+    const grid = new THREE.GridHelper(130, 65, 0x2d2c28, 0x171715); grid.position.y = 0.015; scene.add(grid);
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(LAYOUT.width + 2, 0.5, LAYOUT.depth + 2), new THREE.MeshStandardMaterial({ color: 0x1c1c1a, roughness: 0.85, metalness: 0.12 }));
+    plinth.position.set(0, 0.25, 0); plinth.receiveShadow = true; scene.add(plinth);
+
+    function makeLabelTex(text, opts = {}) {
+      const { w = 224, h = 88, bg = "rgba(15,23,42,0.92)", border = "rgba(148,163,184,0.55)", color = "#f8fafc", font = "800 40px Inter, sans-serif", radius = 12 } = opts;
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(4, 4, w - 8, h - 8, radius); ctx.fill();
+      ctx.strokeStyle = border; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = color; ctx.font = font; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(text, w / 2, h / 2 + 2);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    function makeHazardTex() {
+      const c = document.createElement("canvas"); c.width = 128; c.height = 128;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = "#facc15"; ctx.beginPath();
+      for (let i = -128; i < 256; i += 32) { ctx.moveTo(i, 0); ctx.lineTo(i + 16, 0); ctx.lineTo(i - 112, 128); ctx.lineTo(i - 128, 128); ctx.closePath(); }
+      ctx.fill();
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    function disposeGroup(g) {
+      while (g.children.length) {
+        const ch = g.children[0]; g.remove(ch);
+        ch.traverse((o) => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } }
+        });
+      }
+    }
+
+    const hazardTex = makeHazardTex();
+    const model = createModel();
+    const floorGroups = [], roomMeshes = new Map(), corridorMeshes = new Map();
+    const stairFlights = { north: [], south: [] }, stairBarricades = { north: [], south: [] };
+    const liftShafts = {}, liftCabins = {};
+
+    const slabMat = new THREE.MeshStandardMaterial({ color: 0x243040, roughness: 0.8, metalness: 0.16 });
+    const colMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.3 });
+    const stepMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.25 });
+    const ringGeo = new THREE.TorusGeometry(0.55, 0.095, 12, 28);
+
+    for (let f = 0; f < NUM_FLOORS; f++) {
+      const fg = new THREE.Group(); fg.position.y = floorY(f, 0); scene.add(fg); floorGroups.push(fg);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(LAYOUT.width, 0.22, LAYOUT.depth), slabMat);
+      slab.position.set(0, -0.11, 0); slab.receiveShadow = true; slab.castShadow = true; fg.add(slab);
+      const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(LAYOUT.width + 0.06, 0.24, LAYOUT.depth + 0.06)), new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.45 }));
+      frame.position.set(0, -0.11, 0); fg.add(frame);
+      const hallLbl = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.2), new THREE.MeshBasicMaterial({ map: makeLabelTex(`LANTAI ${f + 1}`, { w: 512, h: 150, bg: "rgba(15,23,42,0.42)", border: "rgba(148,163,184,0.22)", font: "800 68px Inter, sans-serif" }), transparent: true, depthWrite: false }));
+      hallLbl.rotation.x = -Math.PI / 2; hallLbl.position.set(0, 0.03, 0); fg.add(hallLbl);
+
+      const ltMat = new THREE.MeshBasicMaterial({ map: makeLabelTex(`LT ${f + 1}`, { w: 140, h: 68, bg: "rgba(15,23,42,0.92)", border: "#38bdf8", font: "800 34px Inter, sans-serif" }), transparent: true });
+      const b1 = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.78), ltMat); b1.position.set(-LAYOUT.width / 2 - 0.1, 1.35, LAYOUT.depth / 2 - 1.5); b1.rotation.y = -Math.PI / 2;
+      const b2 = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.78), ltMat); b2.position.set(-LAYOUT.width / 2 + 1.5, 1.35, LAYOUT.depth / 2 + 0.1);
+      fg.add(b1, b2);
+
+      for (const sx of [-LAYOUT.width / 2 + 0.2, LAYOUT.width / 2 - 0.2]) for (const sz of [-LAYOUT.depth / 2 + 0.2, 0, LAYOUT.depth / 2 - 0.2]) {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.3, LAYOUT.floorHeight, 0.3), colMat);
+        col.position.set(sx, LAYOUT.floorHeight / 2 - 0.1, sz); fg.add(col);
+      }
+
+      for (const n of model.roomsByFloor[f]) {
+        const isLib = n.isLibrary, boxW = isLib ? 4.35 : 4.2, boxD = n.boxDepth || 4.1;
+        const rGeo = new THREE.BoxGeometry(boxW, 2.55, boxD);
+        const boxMat = new THREE.MeshStandardMaterial({ color: isLib ? 0x1e3a5f : 0x334155, emissive: isLib ? 0x0c4a6e : 0x0f172a, emissiveIntensity: isLib ? 0.34 : 0.25, roughness: 0.36, metalness: 0.15, transparent: true, opacity: isLib ? 0.66 : 0.54 });
+        const box = new THREE.Mesh(rGeo, boxMat); box.position.set(n.roomCenter.x, 1.32, n.roomCenter.z); fg.add(box);
+        const edgesMat = new THREE.LineBasicMaterial({ color: isLib ? 0x38bdf8 : 0x64748b, transparent: true, opacity: isLib ? 0.85 : 0.7 });
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(rGeo), edgesMat); edges.position.copy(box.position); fg.add(edges);
+
+        if (isLib) {
+          const topLbl = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 2.3), new THREE.MeshBasicMaterial({ map: makeLabelTex("PERPUSTAKAAN", { w: 512, h: 112, bg: "rgba(9,13,22,0.92)", border: "#38bdf8", font: "800 50px Inter, sans-serif", radius: 20 }), transparent: true, depthWrite: false }));
+          topLbl.rotation.x = -Math.PI / 2; topLbl.rotation.z = Math.PI / 2; topLbl.position.set(n.roomCenter.x, 2.63, n.roomCenter.z); fg.add(topLbl);
+        } else {
+          const lblMat = new THREE.MeshBasicMaterial({ map: makeLabelTex(n.id), transparent: true, depthWrite: false });
+          const topLbl = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.85), lblMat); topLbl.rotation.x = -Math.PI / 2; topLbl.position.set(n.roomCenter.x, 2.63, n.roomCenter.z); fg.add(topLbl);
+        }
+
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+        const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = Math.PI / 2; ring.position.set(n.pos.x, 0.16, n.pos.z); ring.visible = false; fg.add(ring);
+        roomMeshes.set(n.id, { isLibrary: isLib, boxMat, edgesMat, ring, ringMat });
+      }
+
+      const tNode = model.nodes.get(toiletId(f));
+      const tGeo = new THREE.BoxGeometry(3.8, 2.4, 8.2);
+      const tBox = new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x0f766e, emissiveIntensity: 0.28, transparent: true, opacity: 0.8 }));
+      tBox.position.set(tNode.roomCenter.x, 1.24, tNode.roomCenter.z); fg.add(tBox);
+      const tEdges = new THREE.LineSegments(new THREE.EdgesGeometry(tGeo), new THREE.LineBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.72 }));
+      tEdges.position.copy(tBox.position); fg.add(tEdges);
+      const tLbl = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.85), new THREE.MeshBasicMaterial({ map: makeLabelTex(`TOILET (${tNode.id})`, { w: 384, h: 112, bg: "#090d16", border: "#2dd4bf", font: "800 44px Inter, sans-serif", radius: 22 }), transparent: true, depthWrite: false }));
+      tLbl.rotation.x = -Math.PI / 2; tLbl.rotation.z = -Math.PI / 2; tLbl.position.set(tNode.roomCenter.x, 2.48, tNode.roomCenter.z); fg.add(tLbl);
+
+      if (f === 0) {
+        const addEnt = (id, rotY, label) => {
+          const n = model.nodes.get(id);
+          const p = new THREE.Group(); p.position.set(n.doorPos.x, 0, n.doorPos.z); p.rotation.y = rotY;
+          const m = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.75 });
+          const lPost = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.7, 0.45), m); lPost.position.set(-1.35, 1.35, 0);
+          const rPost = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.7, 0.45), m); rPost.position.set(1.35, 1.35, 0);
+          const top = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.26, 1.5), m); top.position.set(0, 2.68, 0.3);
+          const lbl = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.8), new THREE.MeshBasicMaterial({ map: makeLabelTex(label, { w: 320, h: 76, bg: "rgba(6,78,59,0.92)", border: "#34d399", font: "800 28px Inter, sans-serif" }), transparent: true, depthWrite: false }));
+          lbl.position.set(0, 3.25, 0.4); p.add(lPost, rPost, top, lbl); fg.add(p);
+        };
+        addEnt(PB, -Math.PI / 2, "PB • PINTU BARAT");
+        addEnt(PS, 0, "PS • PINTU SELATAN");
+      }
+
+      for (const seg of model.corridorSegments.filter((s) => s.floor === f)) {
+        const a = model.nodes.get(seg.a), b = model.nodes.get(seg.b);
+        const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, len = Math.max(0.5, Math.hypot(dx, dz) - 0.5);
+        const mx = (a.pos.x + b.pos.x) / 2, mz = (a.pos.z + b.pos.z) / 2, ang = Math.atan2(dx, dz);
+        const stripMat = new THREE.MeshStandardMaterial({ color: 0x3b4d6b, emissive: 0x0f172a, emissiveIntensity: 0.28 });
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.09, len), stripMat);
+        strip.position.set(mx, 0.055, mz); strip.rotation.y = ang; fg.add(strip);
+
+        const corrLblMat = new THREE.MeshBasicMaterial({ map: makeLabelTex(seg.code, { w: 192, h: 64, bg: "rgba(9,13,22,0.9)", border: "rgba(148,163,184,0.65)", font: "700 30px JetBrains Mono, monospace", radius: 10 }), color: 0xffffff, transparent: true, depthWrite: false });
+        const corrLbl = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.55), corrLblMat);
+        corrLbl.rotation.x = -Math.PI / 2; corrLbl.rotation.z = Math.abs(dx) > Math.abs(dz) ? 0 : Math.PI / 2;
+        corrLbl.position.set(mx, 0.14, mz); fg.add(corrLbl);
+
+        const bar = new THREE.Group(); bar.position.set(mx, 0, mz); bar.rotation.y = ang;
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 0.34), new THREE.MeshStandardMaterial({ map: hazardTex, emissive: 0x991b1b, emissiveIntensity: 0.55 })); wall.position.y = 0.8;
+        const xGeo = new THREE.BoxGeometry(0.16, 1.7, 0.16), xMat = new THREE.MeshBasicMaterial({ color: 0xff3b3b });
+        const x1 = new THREE.Mesh(xGeo, xMat); x1.position.set(0, 0.9, 0.24); x1.rotation.z = Math.PI / 4;
+        const x2 = new THREE.Mesh(xGeo, xMat); x2.position.set(0, 0.9, 0.24); x2.rotation.z = -Math.PI / 4;
+        bar.add(wall, x1, x2); bar.visible = false; fg.add(bar);
+        corridorMeshes.set(seg.key, { stripMat, bar, corrLbl, corrLblMat });
+      }
+    }
+
+    for (const [side, cz] of [["north", LAYOUT.northCoreZ], ["south", LAYOUT.southCoreZ]]) {
+      for (let f = 0; f < NUM_FLOORS - 1; f++) {
+        const fg = floorGroups[f], flight = new THREE.Group(), dy = LAYOUT.floorHeight / 9;
+        for (let s = 0; s < 9; s++) {
+          const step = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 0.38), stepMat);
+          step.position.set(LAYOUT.stairX, (s + 0.5) * dy, cz + (side === "north" ? 1.3 - (s / 9) * 2.6 : -1.3 + (s / 9) * 2.6));
+          flight.add(step);
+        }
+        const bar = new THREE.Group();
+        const blk = new THREE.Mesh(new THREE.BoxGeometry(2.5, LAYOUT.floorHeight - 0.3, 3.2), new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, emissiveIntensity: 0.5, transparent: true, opacity: 0.42 }));
+        blk.position.set(LAYOUT.stairX, LAYOUT.floorHeight / 2, cz); bar.add(blk); bar.visible = false;
+        fg.add(flight, bar); stairFlights[side].push(flight); stairBarricades[side].push(bar);
+      }
+      const totalH = NUM_FLOORS * LAYOUT.floorHeight;
+      const shaftMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.2, roughness: 0.12, transparent: true, opacity: 0.24, depthWrite: false });
+      const shaftBox = new THREE.Mesh(new THREE.BoxGeometry(2.5, totalH, 2.8), shaftMat); shaftBox.position.set(LAYOUT.liftX, LAYOUT.baseY + totalH / 2 - 0.1, cz);
+      const frameMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+      const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.54, totalH, 2.84)), frameMat); frame.position.copy(shaftBox.position);
+      const cabinMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.75, roughness: 0.25, metalness: 0.5 });
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.05, 2.25, 2.25), cabinMat); cabin.position.set(LAYOUT.liftX, floorY(side === "north" ? 0 : 2, 0) + 1.15, cz);
+      scene.add(shaftBox, frame, cabin);
+      liftShafts[side] = { shaftBox, frame, shaftMat, frameMat, cabinMat }; liftCabins[side] = cabin;
+    }
+
+    const overlayGroup = new THREE.Group();
+    scene.add(overlayGroup);
+
+    /* ===================== 3. SLIDE-LINKED 3D CONFIGURATIONS ===================== */
+    const SLIDE_3D = {
+      0: { label: "HERO 3D • DENAH CINCIN 5 LANTAI", mode: "stress", k: 0.28, cam: [40, 29, 44], northLiftOn: true, southLiftOn: true, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: "R506" },
+      1: { label: "X-RAY GRAF 3D • 62 SIMPUL & 78 SISI", mode: "graph", k: 0.92, cam: [45, 34, 48], northLiftOn: true, southLiftOn: true, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: "R506" },
+      s1: { label: "S1 NORMAL • PB → R506 (62 DTK)", mode: "stress", k: 0.95, cam: [-44, 34, 48], northLiftOn: true, southLiftOn: true, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: "R506" },
+      s2: { label: "S2 MATI LISTRIK • PB → R506 (118 DTK)", mode: "stress", k: 0.95, cam: [-44, 34, 48], northLiftOn: false, southLiftOn: false, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: "R506", showBaseline: true },
+      s3: { label: "S3 MATI LISTRIK • PB → PERPUS (96 DTK)", mode: "stress", k: 0.95, cam: [-45, 34, 44], northLiftOn: false, southLiftOn: false, northStairOn: true, southStairOn: true, blocked: [], originId: PB, targetId: PERPUS, showBaseline: true },
+      3: { label: "S4 GANGGUAN GANDA • MEMUTAR VIA PERPUS LT.4 (103 DTK)", mode: "stress", k: 0.95, cam: [-46, 35, 38], northLiftOn: false, southLiftOn: false, northStairOn: true, southStairOn: true, blocked: [edgeKey("R302", "R303"), edgeKey("R306", toiletId(2))], originId: "R302", targetId: "R303", showBaseline: true },
+      4: { label: "S5 ISOLASI TARJAN • 4 KELAS LT.3 TERPUTUS", mode: "stress", k: 0.95, cam: [-40, 35, -46], northLiftOn: false, southLiftOn: false, northStairOn: false, southStairOn: true, blocked: [edgeKey("R302", "R303"), edgeKey("R306", toiletId(2))], originId: "R302", targetId: PB },
+    };
+
+    let currentSlide = 0;
+    let slide3Sub = "s1";
+    let curK = 0.28, targetK = 0.28;
+    let activeCfg = SLIDE_3D[0];
+    let pathCurve = null, pathPulses = [], pulsingRings = [], liftOnState = { north: true, south: true };
+
+    function setExpansion(k) {
+      curK = k;
+      const totalH = floorY(NUM_FLOORS - 1, k) + LAYOUT.floorHeight - LAYOUT.baseY;
+      for (let f = 0; f < NUM_FLOORS; f++) floorGroups[f].position.y = floorY(f, k);
+      const stairSY = (LAYOUT.floorHeight + k * LAYOUT.explodedGap) / LAYOUT.floorHeight;
+      for (const side of ["north", "south"]) {
+        for (const fl of stairFlights[side]) fl.scale.y = stairSY;
+        const sh = liftShafts[side];
+        const sY = totalH / (NUM_FLOORS * LAYOUT.floorHeight);
+        sh.shaftBox.scale.y = sY; sh.frame.scale.y = sY;
+        const cY = LAYOUT.baseY + totalH / 2 - 0.1;
+        sh.shaftBox.position.y = cY; sh.frame.position.y = cY;
+      }
+      controls.target.y = 8.4 + k * 4.4;
+    }
+
+    function buildWaypoints(steps, k, yOff = 0.52) {
+      const pts = [];
+      const push = (v) => { if (!pts.length || pts[pts.length - 1].distanceToSquared(v) > 0.001) pts.push(v); };
+      for (let i = 0; i < steps.length; i++) {
+        const s = steps[i], a = model.nodes.get(s.from), b = model.nodes.get(s.to);
+        const yA = floorY(a.floor, k) + yOff, yB = floorY(b.floor, k) + yOff;
+        if (i === 0) push(new THREE.Vector3(a.type === "entrance" ? a.doorPos.x : a.roomCenter.x, yA, a.type === "entrance" ? a.doorPos.z : a.roomCenter.z));
+        push(new THREE.Vector3(a.pos.x, yA, a.pos.z));
+        if (s.kind === "stair-up" || s.kind === "stair-down") {
+          const cz = s.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+          push(new THREE.Vector3(LAYOUT.stairX, yA, cz)); push(new THREE.Vector3(LAYOUT.stairX, yB, cz));
+        } else if (s.kind === "lift-ride") {
+          const cz = s.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+          push(new THREE.Vector3(LAYOUT.liftX, yA, cz)); push(new THREE.Vector3(LAYOUT.liftX, yB, cz));
+        }
+        push(new THREE.Vector3(b.pos.x, yB, b.pos.z));
+        if (i === steps.length - 1) push(new THREE.Vector3(b.type === "entrance" ? b.doorPos.x : b.roomCenter.x, yB, b.type === "entrance" ? b.doorPos.z : b.roomCenter.z));
+      }
+      return pts;
+    }
+
+    function apply3DState(cfg, instant = false) {
+      activeCfg = cfg;
+      targetK = cfg.k;
+      document.getElementById("vp-state-label").textContent = cfg.label;
+      setExpansion(cfg.k);
+      if (instant && cfg.cam) {
+        camera.position.set(...cfg.cam);
+        controls.target.set(0, 8.4 + cfg.k * 4.4, 0);
+        controls.update();
+      }
+
+      liftOnState.north = cfg.northLiftOn;
+      liftOnState.south = cfg.southLiftOn;
+      for (const side of ["north", "south"]) {
+        const on = side === "north" ? cfg.northLiftOn : cfg.southLiftOn;
+        const sh = liftShafts[side];
+        sh.shaftMat.color.setHex(on ? 0x38bdf8 : 0x475569); sh.shaftMat.emissive.setHex(on ? 0x0284c7 : 0x7f1d1d);
+        sh.shaftMat.opacity = on ? 0.24 : 0.08; sh.frameMat.color.setHex(on ? 0x38bdf8 : 0xef4444);
+        sh.cabinMat.color.setHex(on ? 0x0ea5e9 : 0x450a0a); sh.cabinMat.emissive.setHex(on ? 0x0284c7 : 0x991b1b);
+        const sOn = side === "north" ? cfg.northStairOn : cfg.southStairOn;
+        for (const bar of stairBarricades[side]) bar.visible = !sOn;
+      }
+
+      disposeGroup(overlayGroup);
+      pathCurve = null; pathPulses = []; pulsingRings = [];
+      const res = evaluate(model, cfg);
+
+      if (cfg.mode === "graph") {
+        for (const [, cm] of corridorMeshes) { cm.bar.visible = false; cm.corrLbl.visible = true; cm.corrLblMat.color.setHex(0xffffff); cm.stripMat.color.setHex(0x243044); cm.stripMat.emissive.setHex(0x0f172a); cm.stripMat.emissiveIntensity = 0.2; }
+        for (const [, rm] of roomMeshes) { rm.ring.visible = false; rm.boxMat.color.setHex(rm.isLibrary ? 0x1e3a5f : 0x1e293b); rm.boxMat.emissive.setHex(0x090d16); rm.boxMat.emissiveIntensity = 0.12; rm.boxMat.opacity = 0.16; rm.edgesMat.color.setHex(rm.isLibrary ? 0x38bdf8 : 0x475569); }
+        const getPos = (id) => { const n = model.nodes.get(id); return new THREE.Vector3(n.pos.x, floorY(n.floor, cfg.k) + 0.65, n.pos.z); };
+        const stdGeo = new THREE.SphereGeometry(0.42, 14, 14), bigGeo = new THREE.SphereGeometry(0.56, 16, 16);
+        for (const id of res.active) {
+          const n = model.nodes.get(id);
+          const col = n.type === "entrance" ? 0x10b981 : n.isLibrary ? 0x38bdf8 : n.type === "stair" ? 0xf59e0b : n.type === "lift" ? 0x3b82f6 : n.type === "toilet" ? 0x14b8a6 : 0xe2e8f0;
+          const m = new THREE.Mesh(n.isLibrary || n.type === "entrance" ? bigGeo : stdGeo, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.78 }));
+          m.position.copy(getPos(id)); overlayGroup.add(m);
+        }
+        const seen = new Set();
+        const cMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.85 });
+        const sMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+        const lMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        for (const [u, nbs] of res.und) {
+          const nA = model.nodes.get(u);
+          for (const nb of nbs) {
+            if (seen.has(nb.key)) continue; seen.add(nb.key);
+            const pA = getPos(u), pB = getPos(nb.to);
+            if (nb.kind === "corridor" || nb.kind === "lift-access") {
+              overlayGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(pA, pB), 4, 0.09, 8, false), nb.kind === "corridor" ? cMat : lMat));
+            } else {
+              const isStair = nb.kind === "stair", x = isStair ? LAYOUT.stairX : LAYOUT.liftX, cz = nA.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+              const cp = new THREE.CurvePath(), mA = new THREE.Vector3(x, pA.y, cz), mB = new THREE.Vector3(x, pB.y, cz);
+              cp.add(new THREE.LineCurve3(pA, mA)); cp.add(new THREE.LineCurve3(mA, mB)); cp.add(new THREE.LineCurve3(mB, pB));
+              overlayGroup.add(new THREE.Mesh(new THREE.TubeGeometry(cp, 14, 0.13, 8, false), isStair ? sMat : lMat));
+            }
+          }
+        }
+        // Subtle green SPT lines
+        const sptPos = [];
+        for (const it of res.sptEdges) {
+          const a = model.nodes.get(it.from), b = model.nodes.get(it.to);
+          if (!a || !b) continue;
+          const pA = getPos(it.from), pB = getPos(it.to); pA.y += 0.24; pB.y += 0.24;
+          if (it.edge.kind === "stair-up" || it.edge.kind === "stair-down") {
+            const cz = it.edge.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+            sptPos.push(pA.x, pA.y, pA.z, LAYOUT.stairX, pA.y, cz, LAYOUT.stairX, pA.y, cz, LAYOUT.stairX, pB.y, cz, LAYOUT.stairX, pB.y, cz, pB.x, pB.y, pB.z);
+          } else if (it.edge.kind === "lift-ride") {
+            const cz = it.edge.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+            sptPos.push(pA.x, pA.y, pA.z, LAYOUT.liftX, pA.y, cz, LAYOUT.liftX, pA.y, cz, LAYOUT.liftX, pB.y, cz, LAYOUT.liftX, pB.y, cz, pB.x, pB.y, pB.z);
+          } else sptPos.push(pA.x, pA.y, pA.z, pB.x, pB.y, pB.z);
+        }
+        const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.Float32BufferAttribute(sptPos, 3));
+        overlayGroup.add(new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.78 })));
+      } else {
+        const activeKeys = new Set(res.steps.filter((s) => s.key).map((s) => s.key));
+        for (const [k, cm] of corridorMeshes) {
+          const blk = res.blocked.has(k), br = !blk && res.bridges.has(k), onPath = !blk && activeKeys.has(k);
+          cm.bar.visible = blk; cm.corrLbl.visible = !blk;
+          cm.corrLblMat.color.setHex(onPath ? 0x6ee7b7 : br ? 0xfdba74 : 0xffffff);
+          cm.stripMat.color.setHex(blk ? 0x7f1d1d : br ? 0xf97316 : onPath ? 0x059669 : 0x3b4d6b);
+          cm.stripMat.emissive.setHex(blk ? 0xdc2626 : br ? 0xea580c : onPath ? 0x10b981 : 0x0f172a);
+          cm.stripMat.emissiveIntensity = blk ? 0.65 : br ? 0.95 : onPath ? 0.5 : 0.25;
+        }
+        for (const [id, rm] of roomMeshes) {
+          rm.ring.visible = false;
+          const isO = id === cfg.originId, isT = id === cfg.targetId, isIso = res.isolated.has(id), isAP = res.aps.has(id);
+          if (isO) { rm.boxMat.color.setHex(0x10b981); rm.boxMat.emissive.setHex(0x059669); rm.boxMat.emissiveIntensity = 0.72; rm.boxMat.opacity = 0.85; rm.edgesMat.color.setHex(0x34d399); }
+          else if (isT) { const col = res.reachable ? 0xf59e0b : 0xef4444; rm.boxMat.color.setHex(col); rm.boxMat.emissive.setHex(res.reachable ? 0xd97706 : 0xb91c1c); rm.boxMat.emissiveIntensity = 0.72; rm.boxMat.opacity = 0.85; rm.edgesMat.color.setHex(col); }
+          else if (isIso) { rm.boxMat.color.setHex(0xef4444); rm.boxMat.emissive.setHex(0x991b1b); rm.boxMat.emissiveIntensity = 0.75; rm.boxMat.opacity = 0.82; rm.edgesMat.color.setHex(0xf87171); rm.ring.visible = true; rm.ringMat.color.setHex(0xef4444); pulsingRings.push(rm.ring); }
+          else if (isAP) { rm.boxMat.color.setHex(0x475569); rm.boxMat.emissive.setHex(0x9a3412); rm.boxMat.emissiveIntensity = 0.48; rm.boxMat.opacity = 0.64; rm.edgesMat.color.setHex(0xf97316); rm.ring.visible = true; rm.ringMat.color.setHex(0xf97316); pulsingRings.push(rm.ring); }
+          else if (rm.isLibrary) { rm.boxMat.color.setHex(0x1e3a5f); rm.boxMat.emissive.setHex(0x0c4a6e); rm.boxMat.emissiveIntensity = 0.34; rm.boxMat.opacity = 0.66; rm.edgesMat.color.setHex(0x38bdf8); }
+          else { rm.boxMat.color.setHex(0x334155); rm.boxMat.emissive.setHex(0x0f172a); rm.boxMat.emissiveIntensity = 0.24; rm.boxMat.opacity = 0.5; rm.edgesMat.color.setHex(0x64748b); }
+        }
+        if (res.reachable && res.steps.length) {
+          const pts = buildWaypoints(res.steps, cfg.k, 0.54);
+          const cp = new THREE.CurvePath();
+          for (let i = 0; i < pts.length - 1; i++) cp.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
+          pathCurve = cp;
+          const segs = Math.max(60, Math.min(400, Math.round(cp.getLength() * 6)));
+          overlayGroup.add(
+            new THREE.Mesh(new THREE.TubeGeometry(cp, segs, 0.19, 10, false), new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 1.55 })),
+            new THREE.Mesh(new THREE.TubeGeometry(cp, segs, 0.34, 10, false), new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.25, depthWrite: false })),
+          );
+          const pGeo = new THREE.SphereGeometry(0.28, 12, 12), pMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+          const cnt = Math.max(4, Math.min(10, Math.floor(cp.getLength() / 6)));
+          for (let i = 0; i < cnt; i++) { const m = new THREE.Mesh(pGeo, pMat); cp.getPointAt(i / cnt, m.position); overlayGroup.add(m); pathPulses.push({ mesh: m, offset: i / cnt }); }
+        }
+        if (cfg.showBaseline) {
+          const norm = evaluate(model, { ...cfg, northLiftOn: true, southLiftOn: true, northStairOn: true, southStairOn: true, blocked: [] });
+          if (norm.reachable && norm.steps.length) {
+            const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(buildWaypoints(norm.steps, cfg.k, 0.94)), new THREE.LineDashedMaterial({ color: 0x38bdf8, dashSize: 0.6, gapSize: 0.38, transparent: true, opacity: 0.92 }));
+            line.computeLineDistances(); overlayGroup.add(line);
+          }
+        }
+      }
+    }
+
+    /* ===================== 4. SLIDE NAVIGATION & EXPORT HOOK ===================== */
+    const slides = [...document.querySelectorAll(".slide")];
+    const dotsEl = document.getElementById("slide-dots");
+    slides.forEach((_, i) => {
+      const b = document.createElement("button");
+      b.className = "s-dot";
+      b.title = `Slide ${i + 1}`;
+      b.addEventListener("click", () => goToSlide(i));
+      dotsEl.appendChild(b);
+    });
+
+    function goToSlide(idx, instant = false) {
+      currentSlide = (idx + slides.length) % slides.length;
+      slides.forEach((el, i) => el.classList.toggle("active", i === currentSlide));
+      document.querySelectorAll(".s-dot").forEach((el, i) => el.classList.toggle("active", i === currentSlide));
+      document.getElementById("slide-counter").textContent = `${currentSlide + 1} / ${slides.length}`;
+      const cfg = currentSlide === 2 ? SLIDE_3D[slide3Sub] : SLIDE_3D[currentSlide];
+      apply3DState(cfg, instant);
+    }
+
+    document.getElementById("btn-prev").addEventListener("click", () => goToSlide(currentSlide - 1));
+    document.getElementById("btn-next").addEventListener("click", () => goToSlide(currentSlide + 1));
+    const btnFocus = document.getElementById("btn-focus-3d");
+    const toggleFocus3D = () => {
+      document.body.classList.toggle("focus-3d");
+      btnFocus.classList.toggle("active", document.body.classList.contains("focus-3d"));
+      applyCameraOffset();
+    };
+    btnFocus.addEventListener("click", toggleFocus3D);
+
+    document.querySelectorAll(".sc-card[data-sub-sc]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        slide3Sub = btn.dataset.subSc;
+        document.querySelectorAll(".sc-card[data-sub-sc]").forEach((b) => b.classList.toggle("active", b === btn));
+        apply3DState(SLIDE_3D[slide3Sub], false);
+      });
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); goToSlide(currentSlide + 1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goToSlide(currentSlide - 1); }
+      else if (e.key >= "1" && e.key <= "5") goToSlide(Number(e.key) - 1);
+      else if (e.key.toLowerCase() === "h") toggleFocus3D();
+    });
+
+    new ResizeObserver(() => {
+      const w = container.clientWidth, h = container.clientHeight;
+      if (w > 0 && h > 0) { renderer.setSize(w, h); applyCameraOffset(); }
+    }).observe(container);
+
+    // Deterministic export hook for HD 16:9 PNG / PDF / PPTX generation
+    window.__setSlideForExport = (idx) => {
+      if (idx === 2) {
+        slide3Sub = "s2"; // Show dramatic S2 Mati Listrik + blue dashed normal comparison on Slide 3 export!
+        document.querySelectorAll(".sc-card[data-sub-sc]").forEach((b) => b.classList.toggle("active", b.dataset.subSc === "s2"));
+      }
+      goToSlide(idx, true);
+      renderer.render(scene, camera);
+    };
+    window.__pptReady = true;
+
+    goToSlide(0, true);
+
+    const timer = new THREE.Timer();
+    timer.connect(document);
+    renderer.setAnimationLoop(() => {
+      timer.update();
+      const dt = Math.min(timer.getDelta(), 0.1), t = timer.getElapsed();
+      if (!isExportMode) controls.update(dt);
+
+      const minY = floorY(0, curK) + 1.15, maxY = floorY(NUM_FLOORS - 1, curK) + 1.15;
+      const midY = (minY + maxY) / 2, amp = (maxY - minY) / 2;
+      if (liftOnState.north) liftCabins.north.position.y = midY + Math.sin(t * 0.6) * amp;
+      if (liftOnState.south) liftCabins.south.position.y = midY + Math.cos(t * 0.55 + 0.8) * amp;
+      if (pathCurve && pathPulses.length) for (const p of pathPulses) pathCurve.getPointAt((t * 0.2 + p.offset) % 1, p.mesh.position);
+      if (pulsingRings.length) { const s = 1 + Math.sin(t * 4.5) * 0.16; for (const r of pulsingRings) r.scale.set(s, s, 1); }
+
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>
