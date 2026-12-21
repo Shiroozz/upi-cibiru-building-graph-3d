@@ -885,6 +885,10 @@ export function reconstructPath(dijkstraResult, sourceId, targetId) {
     steps.push({
       from: p.from,
       to: curr,
+      key: e.key ?? null,
+      side: e.side ?? null,
+      fromFloor: e.fromFloor ?? null,
+      toFloor: e.toFloor ?? null,
       code: e.code ?? null,
       streetName: e.streetName ?? "",
       kind: e.kind,

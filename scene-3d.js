@@ -1185,11 +1185,13 @@ export class BuildingScene3D {
       pushUnique(pA);
 
       if (s.kind === "stair-up" || s.kind === "stair-down") {
-        const coreZ = s.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+        const coreSide = s.side || a.side || b.side;
+        const coreZ = coreSide === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
         pushUnique(new THREE.Vector3(LAYOUT.stairX, yA, coreZ));
         pushUnique(new THREE.Vector3(LAYOUT.stairX, yB, coreZ));
       } else if (s.kind === "lift-ride") {
-        const coreZ = s.side === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
+        const coreSide = s.side || a.side || b.side;
+        const coreZ = coreSide === "north" ? LAYOUT.northCoreZ : LAYOUT.southCoreZ;
         pushUnique(new THREE.Vector3(LAYOUT.liftX, yA, coreZ));
         pushUnique(new THREE.Vector3(LAYOUT.liftX, yB, coreZ));
       }
