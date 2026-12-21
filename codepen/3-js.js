@@ -158,14 +158,14 @@ function createBuildingModel() {
 
     const tId = toiletId(f);
     nodes.set(tId, { id: tId, name: `Toilet Lt.${fl}`, type: "toilet", floor: f, pos: { x: LAYOUT.eastCorrX, y, z: LAYOUT.zToilet }, roomCenter: { x: LAYOUT.eastRoomX, y: y + 1.35, z: LAYOUT.zToilet } });
-    nodes.set(stairNorthId(f), { id: stairNorthId(f), name: `Tangga Utara Lt.${fl}`, type: "stair", side: "north", floor: f, pos: { x: LAYOUT.stairX, y, z: LAYOUT.northCorrZ } });
-    nodes.set(liftNorthId(f), { id: liftNorthId(f), name: `Lift Utara Lt.${fl}`, type: "lift", side: "north", floor: f, pos: { x: LAYOUT.liftX, y, z: LAYOUT.northCorrZ } });
-    nodes.set(stairSouthId(f), { id: stairSouthId(f), name: `Tangga Selatan Lt.${fl}`, type: "stair", side: "south", floor: f, pos: { x: LAYOUT.stairX, y, z: LAYOUT.southCorrZ } });
-    nodes.set(liftSouthId(f), { id: liftSouthId(f), name: `Lift Selatan Lt.${fl}`, type: "lift", side: "south", floor: f, pos: { x: LAYOUT.liftX, y, z: LAYOUT.southCorrZ } });
+    nodes.set(stairNorthId(f), { id: stairNorthId(f), name: `Tangga Timur Lt.${fl}`, type: "stair", side: "north", floor: f, pos: { x: LAYOUT.stairX, y, z: LAYOUT.northCorrZ } });
+    nodes.set(liftNorthId(f), { id: liftNorthId(f), name: `Lift Timur Lt.${fl}`, type: "lift", side: "north", floor: f, pos: { x: LAYOUT.liftX, y, z: LAYOUT.northCorrZ } });
+    nodes.set(stairSouthId(f), { id: stairSouthId(f), name: `Tangga Barat Lt.${fl}`, type: "stair", side: "south", floor: f, pos: { x: LAYOUT.stairX, y, z: LAYOUT.southCorrZ } });
+    nodes.set(liftSouthId(f), { id: liftSouthId(f), name: `Lift Barat Lt.${fl}`, type: "lift", side: "south", floor: f, pos: { x: LAYOUT.liftX, y, z: LAYOUT.southCorrZ } });
 
     if (f === 0) {
-      nodes.set(ENTRANCE_WEST_ID, { id: ENTRANCE_WEST_ID, name: "PB · Pintu Utama Utara Lt.1", type: "entrance", floor: 0, pos: { x: LAYOUT.westCorrX, y, z: LAYOUT.zMid }, doorPos: { x: LAYOUT.westEntranceX, y, z: LAYOUT.westEntranceZ } });
-      nodes.set(ENTRANCE_SOUTH_ID, { id: ENTRANCE_SOUTH_ID, name: "PS · Pintu Samping Timur Lt.1", type: "entrance", floor: 0, pos: { x: LAYOUT.southEntranceX, y, z: LAYOUT.southCorrZ }, doorPos: { x: LAYOUT.southEntranceX, y, z: LAYOUT.southEntranceZ } });
+      nodes.set(ENTRANCE_WEST_ID, { id: ENTRANCE_WEST_ID, name: "PU · Pintu Utama Utara Lt.1", type: "entrance", floor: 0, pos: { x: LAYOUT.westCorrX, y, z: LAYOUT.zMid }, doorPos: { x: LAYOUT.westEntranceX, y, z: LAYOUT.westEntranceZ } });
+      nodes.set(ENTRANCE_SOUTH_ID, { id: ENTRANCE_SOUTH_ID, name: "PB · Pintu Samping Barat Lt.1", type: "entrance", floor: 0, pos: { x: LAYOUT.southEntranceX, y, z: LAYOUT.southCorrZ }, doorPos: { x: LAYOUT.southEntranceX, y, z: LAYOUT.southEntranceZ } });
     }
 
     const pushSeg = (code, a, b, dist, time) => corridorSegments.push({ key: edgeKey(a, b), code, a, b, floor: f, dist, time });
@@ -175,35 +175,35 @@ function createBuildingModel() {
     const t2m = (t) => Math.round(t * 0.8 * 100) / 100;
     const m2s = (m) => m / 1.2;
     const segT = (code, a, b, tiles) => { const d = t2m(tiles); pushSeg(code, a, b, d, m2s(d)); };
-    segT(`K${fl}-U1`, fW, stairNorthId(f), f === 0 ? 7.5 : 6.5);
-    segT(`K${fl}-U2`, stairNorthId(f), fE, f === 0 ? 11.5 : 6.5);
+    segT(`K${fl}-T1`, fW, stairNorthId(f), f === 0 ? 7.5 : 6.5);
+    segT(`K${fl}-T2`, stairNorthId(f), fE, f === 0 ? 11.5 : 6.5);
     if (f === 0) {
-      segT("K1-B1", "R101", "R102", 13);
-      segT("K1-B2", "R102", ENTRANCE_WEST_ID, 8);
-      segT("K1-B3", ENTRANCE_WEST_ID, "R103", 8);
-      segT("K1-B4", "R103", "R104", 13);
+      segT("K1-U1", "R101", "R102", 13);
+      segT("K1-U2", "R102", ENTRANCE_WEST_ID, 8);
+      segT("K1-U3", ENTRANCE_WEST_ID, "R103", 8);
+      segT("K1-U4", "R103", "R104", 13);
     } else if (f === 3) {
-      segT("K4-B1", PERPUS_ID, "R401", 22);
-      segT("K4-B2", "R401", "R402", 10);
+      segT("K4-U1", PERPUS_ID, "R401", 22);
+      segT("K4-U2", "R401", "R402", 10);
     } else if (f === 4) {
-      segT("K5-B1", "R501", "R502", 8);
-      segT("K5-B2", "R502", "R503", 8);
-      segT("K5-B3", "R503", "R504", 8);
-      segT("K5-B4", "R504", "R505", 8);
+      segT("K5-U1", "R501", "R502", 8);
+      segT("K5-U2", "R502", "R503", 8);
+      segT("K5-U3", "R503", "R504", 8);
+      segT("K5-U4", "R504", "R505", 8);
     } else {
-      segT(`K${fl}-B1`, `R${fl}01`, `R${fl}02`, 10);
-      segT(`K${fl}-B2`, `R${fl}02`, `R${fl}03`, 12);
-      segT(`K${fl}-B3`, `R${fl}03`, `R${fl}04`, 10);
+      segT(`K${fl}-U1`, `R${fl}01`, `R${fl}02`, 10);
+      segT(`K${fl}-U2`, `R${fl}02`, `R${fl}03`, 12);
+      segT(`K${fl}-U3`, `R${fl}03`, `R${fl}04`, 10);
     }
-    segT(`K${fl}-T1`, fE, sE, 13);
-    segT(`K${fl}-T2`, sE, tId, 6);
-    segT(`K${fl}-T3`, tId, lE, 13);
-    segT(`K${fl}-S1`, lW, stairSouthId(f), f === 0 ? 7.5 : 6.5);
+    segT(`K${fl}-S1`, fE, sE, 13);
+    segT(`K${fl}-S2`, sE, tId, 6);
+    segT(`K${fl}-S3`, tId, lE, 13);
+    segT(`K${fl}-B1`, lW, stairSouthId(f), f === 0 ? 7.5 : 6.5);
     if (f === 0) {
-      segT("K1-S2", stairSouthId(0), ENTRANCE_SOUTH_ID, 6.5);
-      segT("K1-S3", ENTRANCE_SOUTH_ID, lE, 5);
+      segT("K1-B2", stairSouthId(0), ENTRANCE_SOUTH_ID, 6.5);
+      segT("K1-B3", ENTRANCE_SOUTH_ID, lE, 5);
     } else {
-      segT(`K${fl}-S2`, stairSouthId(f), lE, 6.5);
+      segT(`K${fl}-B2`, stairSouthId(f), lE, 6.5);
     }
   }
   return { nodes, roomsByFloor, allRooms: roomsByFloor.flat(), corridorSegments };
@@ -233,20 +233,20 @@ function evaluateScenario(model, sc) {
   }
   for (let f = 0; f < NUM_FLOORS; f++) {
     const fl = f + 1;
-    if (sc.northLiftOn) { addD(stairNorthId(f), liftNorthId(f), 2.8 / 1.2, 2.8, "lift-access", { code: `AL${fl}-U` }); addD(liftNorthId(f), stairNorthId(f), 2.8 / 1.2, 2.8, "lift-access", { code: `AL${fl}-U` }); addU(stairNorthId(f), liftNorthId(f), "lift-access"); }
-    if (sc.southLiftOn) { addD(stairSouthId(f), liftSouthId(f), 2.8 / 1.2, 2.8, "lift-access", { code: `AL${fl}-S` }); addD(liftSouthId(f), stairSouthId(f), 2.8 / 1.2, 2.8, "lift-access", { code: `AL${fl}-S` }); addU(stairSouthId(f), liftSouthId(f), "lift-access"); }
+    if (sc.northLiftOn) { addD(stairNorthId(f), liftNorthId(f), 2.8 / 1.2, 2.8, "lift-access", { code: `AL${fl}-T` }); addD(liftNorthId(f), stairNorthId(f), 2.8 / 1.2, 2.8, "lift-access", { code: `AL${fl}-T` }); addU(stairNorthId(f), liftNorthId(f), "lift-access"); }
+    if (sc.southLiftOn) { addD(stairSouthId(f), liftSouthId(f), 2.8 / 1.2, 2.8, "lift-access", { code: `AL${fl}-B` }); addD(liftSouthId(f), stairSouthId(f), 2.8 / 1.2, 2.8, "lift-access", { code: `AL${fl}-B` }); addU(stairSouthId(f), liftSouthId(f), "lift-access"); }
   }
   for (let f = 0; f < NUM_FLOORS - 1; f++) {
     const a = f + 1, b = f + 2;
-    if (sc.northStairOn) { addD(stairNorthId(f), stairNorthId(f + 1), 22, 14, "stair-up", { side: "north", code: `TGU(${a}↑${b})` }); addD(stairNorthId(f + 1), stairNorthId(f), 14, 14, "stair-down", { side: "north", code: `TGU(${b}↓${a})` }); addU(stairNorthId(f), stairNorthId(f + 1), "stair"); }
-    if (sc.southStairOn) { addD(stairSouthId(f), stairSouthId(f + 1), 22, 14, "stair-up", { side: "south", code: `TGS(${a}↑${b})` }); addD(stairSouthId(f + 1), stairSouthId(f), 14, 14, "stair-down", { side: "south", code: `TGS(${b}↓${a})` }); addU(stairSouthId(f), stairSouthId(f + 1), "stair"); }
+    if (sc.northStairOn) { addD(stairNorthId(f), stairNorthId(f + 1), 22, 14, "stair-up", { side: "north", code: `TGT(${a}↑${b})` }); addD(stairNorthId(f + 1), stairNorthId(f), 14, 14, "stair-down", { side: "north", code: `TGT(${b}↓${a})` }); addU(stairNorthId(f), stairNorthId(f + 1), "stair"); }
+    if (sc.southStairOn) { addD(stairSouthId(f), stairSouthId(f + 1), 22, 14, "stair-up", { side: "south", code: `TGB(${a}↑${b})` }); addD(stairSouthId(f + 1), stairSouthId(f), 14, 14, "stair-down", { side: "south", code: `TGB(${b}↓${a})` }); addU(stairSouthId(f), stairSouthId(f + 1), "stair"); }
   }
   for (let f = 0; f < NUM_FLOORS; f++) {
     for (let g = 0; g < NUM_FLOORS; g++) {
       if (f === g) continue;
       const diff = Math.abs(g - f), t = 12 + diff * 3, d = diff * 4, arr = g > f ? "↑" : "↓";
-      if (sc.northLiftOn) addD(liftNorthId(f), liftNorthId(g), t, d, "lift-ride", { side: "north", code: `LFU(${f + 1}${arr}${g + 1})` });
-      if (sc.southLiftOn) addD(liftSouthId(f), liftSouthId(g), t, d, "lift-ride", { side: "south", code: `LFS(${f + 1}${arr}${g + 1})` });
+      if (sc.northLiftOn) addD(liftNorthId(f), liftNorthId(g), t, d, "lift-ride", { side: "north", code: `LFT(${f + 1}${arr}${g + 1})` });
+      if (sc.southLiftOn) addD(liftSouthId(f), liftSouthId(g), t, d, "lift-ride", { side: "south", code: `LFB(${f + 1}${arr}${g + 1})` });
     }
     if (f < NUM_FLOORS - 1) {
       if (sc.northLiftOn) addU(liftNorthId(f), liftNorthId(f + 1), "lift-shaft");
@@ -337,25 +337,25 @@ const SCENARIOS = [
   {
     mode: "stress",
     kicker: "Navigasi Normal (Dijkstra)",
-    title: "MOBILISASI NORMAL — PB (LT.1) → R506 (LT.5)",
-    sub: "49,6 m · 42 petak · 52,0 dtk (Lift Barat LU, 0 AP/Br)",
+    title: "MOBILISASI NORMAL — PU (LT.1) → R506 (LT.5)",
+    sub: "49,6 m · 42 petak · 52,0 dtk (Lift Timur LFT, 0 AP/Br)",
     pillClass: "safe",
     northLiftOn: true, southLiftOn: true, northStairOn: true, southStairOn: true,
     blocked: [],
     originId: ENTRANCE_WEST_ID, targetId: "R506",
-    note: "<strong>Aplikasi Dijkstra:</strong> Algoritma memilih koridor <code>K1-B2 → K1-B1 → K1-U1</code> lalu naik <strong>Lift Barat (LU)</strong> ke Lt.5: total <strong>49,6 m (42 petak) · 52,0 dtk</strong> vs tangga 84,0 m · 111,3 dtk.",
+    note: "<strong>Aplikasi Dijkstra:</strong> Algoritma memilih koridor <code>K1-U2 → K1-U1 → K1-T1</code> lalu naik <strong>Lift Timur (LFT)</strong> ke Lt.5: total <strong>49,6 m (42 petak) · 52,0 dtk</strong> vs tangga 84,0 m · 111,3 dtk.",
   },
   {
     mode: "stress",
     kicker: "Uji Darurat Mati Listrik",
-    title: "MATI LISTRIK — PB (LT.1) → PERPUSTAKAAN (LT.4)",
+    title: "MATI LISTRIK — PU (LT.1) → PERPUSTAKAAN (LT.4)",
     sub: "70,0 m · 35 petak · 89,3 dtk (vs 45,6 m · 49,0 dtk normal, 1,82×)",
     pillClass: "warn",
     northLiftOn: false, southLiftOn: false, northStairOn: true, southStairOn: true,
     blocked: [],
     originId: ENTRANCE_WEST_ID, targetId: PERPUS_ID,
     showBaseline: true,
-    note: "<strong>Bobot Graf Berarah Asimetris:</strong> Tanpa lift, jalur menuju <code>PERPUS</code> (Lt.4) beralih ke <code>TGU(1↑2→3→4)</code>. Garis biru putus-putus menunjukkan rute normal via Lift Barat (LU).",
+    note: "<strong>Bobot Graf Berarah Asimetris:</strong> Tanpa lift, jalur menuju <code>PERPUS</code> (Lt.4) beralih ke <code>TGT(1↑2→3→4)</code>. Garis biru putus-putus menunjukkan rute normal via Lift Timur (LFT).",
   },
   {
     mode: "stress",
@@ -373,12 +373,12 @@ const SCENARIOS = [
     mode: "stress",
     kicker: "Deteksi Isolasi (Tarjan)",
     title: "SAYAP BARAT-UTARA LT.3 TERISOLASI TOTAL",
-    sub: "Tangga Barat (TU) ditutup + blokir K3-B2 & K3-T2 → 4 kelas terputus",
+    sub: "Tangga Timur (TT) ditutup + blokir K3-U2 & K3-S2 → 4 kelas terputus",
     pillClass: "danger",
     northLiftOn: false, southLiftOn: false, northStairOn: false, southStairOn: true,
     blocked: [edgeKey("R302", "R303"), edgeKey("R306", toiletId(2))],
     originId: "R302", targetId: ENTRANCE_WEST_ID,
-    note: "<strong>Komponen Graf Terpisah:</strong> Penutupan <strong>Tangga Barat (TU)</strong> memutus jembatan terakhir — 4 kelas (<code>R301, R302, R305, R306</code>) terisolasi dari Pintu Utama PB!",
+    note: "<strong>Komponen Graf Terpisah:</strong> Penutupan <strong>Tangga Timur (TT)</strong> memutus jembatan terakhir — 4 kelas (<code>R301, R302, R305, R306</code>) terisolasi dari Pintu Utama PU!",
   },
 ];
 
@@ -406,7 +406,7 @@ pmrem.dispose();
 
 // Generous zoomed-out cinematic framing so all 5 expanded floors fit cleanly inside viewport
 const camera = new THREE.PerspectiveCamera(38, container.clientWidth / container.clientHeight, 0.1, 280);
-camera.position.set(24, 28, -54);
+camera.position.set(-24, 28, -54);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -454,7 +454,7 @@ grid.position.y = 0.015;
 scene.add(grid);
 
 const buildingRoot = new THREE.Group();
-buildingRoot.rotation.y = Math.PI / 2;
+buildingRoot.rotation.y = -Math.PI / 2;
 scene.add(buildingRoot);
 
 const plinth = new THREE.Mesh(
@@ -656,8 +656,8 @@ for (let f = 0; f < NUM_FLOORS; f++) {
       p.add(lPost, rPost, top, lbl);
       fg.add(p);
     };
-    addEnt(ENTRANCE_WEST_ID, -Math.PI / 2, "PB • PINTU UTAMA (U)");
-    addEnt(ENTRANCE_SOUTH_ID, 0, "PS • PINTU SAMPING (T)");
+    addEnt(ENTRANCE_WEST_ID, -Math.PI / 2, "PU • PINTU UTAMA (U)");
+    addEnt(ENTRANCE_SOUTH_ID, 0, "PB • PINTU SAMPING (B)");
   }
 
   // Ring Corridors + Street-Name Symbol Labels
@@ -1061,7 +1061,7 @@ function applyScenario(idx) {
     streetsEl.innerHTML = "";
     if (!currentEval.reachable) {
       nodesEl.innerHTML = `<span class="chip" style="color:#fca5a5;border-color:rgba(240,110,110,0.5)">Terisolasi dari pintu keluar Lt.1</span>`;
-      streetsEl.innerHTML = `<span class="chip" style="color:#fca5a5;border-color:rgba(240,110,110,0.5)">K3-B2, K3-T2 &amp; Tangga Utara terputus</span>`;
+      streetsEl.innerHTML = `<span class="chip" style="color:#fca5a5;border-color:rgba(240,110,110,0.5)">K3-U2, K3-S2 &amp; Tangga Timur (TT) terputus</span>`;
     } else {
       currentEval.nodesPath.forEach((nId, i) => {
         const sp = document.createElement("span");

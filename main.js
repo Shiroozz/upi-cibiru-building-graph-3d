@@ -160,8 +160,8 @@ function populateRoomDropdowns() {
   const addEntrances = (sel, selectedId) => {
     const grp = document.createElement("optgroup");
     grp.label = "Pintu Masuk (Khusus Lt.1)";
-    grp.appendChild(new Option("PB — Pintu Utama (Utara)", ENTRANCE_WEST_ID, false, selectedId === ENTRANCE_WEST_ID));
-    grp.appendChild(new Option("PS — Pintu Samping (Timur)", ENTRANCE_SOUTH_ID, false, selectedId === ENTRANCE_SOUTH_ID));
+    grp.appendChild(new Option("PU — Pintu Utama (Utara)", ENTRANCE_WEST_ID, false, selectedId === ENTRANCE_WEST_ID));
+    grp.appendChild(new Option("PB — Pintu Samping (Barat)", ENTRANCE_SOUTH_ID, false, selectedId === ENTRANCE_SOUTH_ID));
     sel.appendChild(grp);
   };
 
@@ -273,7 +273,7 @@ function applyPreset(presetName) {
     state.targetId = "R506";
   } else if (presetName === "detour") {
     // Double disruption on Ring Lantai 3: block West corridor (R302-R303) & South toilet corridor (R306-T3)
-    // Forces R302 -> R303 to go via Tangga Barat -> turun ke Lt.2 -> lintas Lt.2 -> naik Tangga Timur!
+    // Forces R302 -> R303 to go via Tangga Timur (TT) -> turun ke Lt.2 -> lintas Lt.2 -> naik Tangga Barat (TB)!
     state.northLiftOn = false;
     state.southLiftOn = false;
     state.northStairOn = true;
@@ -283,7 +283,7 @@ function applyPreset(presetName) {
     state.originId = "R302";
     state.targetId = "R303";
   } else if (presetName === "isolated") {
-    // Blackout + Close Tangga Barat (TU) + Block Lt.3 West & South corridors -> Lt.3 rooms cut off from entrances!
+    // Blackout + Close Tangga Timur (TT) + Block Lt.3 North (K3-U2) & South (K3-S2) corridors -> 4 Lt.3 rooms cut off!
     state.northLiftOn = false;
     state.southLiftOn = false;
     state.northStairOn = false;
@@ -366,8 +366,8 @@ function updateStressAnalytics(analysis) {
     titleEl.textContent = "GEDUNG AMAN (2-CONNECTED)";
     descEl.textContent =
       !state.northLiftOn && !state.southLiftOn
-        ? "Lift mati, namun koridor cincin + Tangga Barat & Timur tetap bebas titik rawan tunggal."
-        : "Koridor cincin + 2 core Barat–Timur menjaga redundansi penuh.";
+        ? "Lift mati, namun koridor cincin + Tangga Timur (TT) & Barat (TB) tetap bebas titik rawan tunggal."
+        : "Koridor cincin + 2 core Timur (TT/LFT) & Barat (TB/LFB) menjaga redundansi penuh.";
   }
 
   const origNode = model.nodes.get(state.originId);

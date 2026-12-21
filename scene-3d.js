@@ -29,8 +29,8 @@ export const GRAPH_NODE_PALETTE = {
   room: { hex: 0xe2e8f0, css: "#e2e8f0", name: "Simpul Ruang Kelas (R101–R508)" },
   library: { hex: 0x38bdf8, css: "#38bdf8", name: "Simpul Perpustakaan (PERPUS Lt.4)" },
   entrance: { hex: 0x10b981, css: "#10b981", name: "Pintu Utama PB (U) & Samping PS (T)" },
-  stair: { hex: 0xf59e0b, css: "#f59e0b", name: "Tangga Barat TU & Timur TS" },
-  lift: { hex: 0x3b82f6, css: "#3b82f6", name: "Lift Barat LU & Timur LS" },
+  stair: { hex: 0xf59e0b, css: "#f59e0b", name: "Tangga Timur TT & Barat TB" },
+  lift: { hex: 0x3b82f6, css: "#3b82f6", name: "Lift Timur LFT & Barat LFB" },
   toilet: { hex: 0x14b8a6, css: "#14b8a6", name: "Simpul Toilet Selatan (T1–T5)" },
 };
 
@@ -180,13 +180,11 @@ function makeHazardTexture() {
  * get a +90° in-plane turn so they read upright in the North-up denah view.
  */
 function unmirrorLabel(mesh, top = false) {
-  // The parent buildingContent mirrors X. Flip local X on every label once
-  // to cancel that mirror so glyphs read left-to-right.
-  mesh.scale.x = -1;
+  // Pure rigid rotateY(-90°) needs NO X-mirroring (det = +1).
+  // For horizontal labels flat on the floor/roof, a +90° in-plane turn
+  // maps text right -> +X (Timur) and text up -> -Z (Utara) after rotateY(-90°).
+  mesh.scale.x = 1;
   if (top) {
-    // Horizontal labels are flat on the floor/roof: after the parent mirror,
-    // a +90° in-plane turn yields visual right = +X (Timur) and visual up = -Z
-    // (Utara), i.e. upright in the North-up denah / top-down view.
     mesh.rotation.z = Math.PI / 2;
   }
   const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -265,10 +263,15 @@ export class BuildingScene3D {
     // group applies scale.x = -1. Net map: (x, y, z) -> (z, y, x):
     //   PB (-X) -> UTARA (-Z) | Toilet (+X) -> SELATAN (+Z)
     //   TU/LU (-Z) -> BARAT (-X) | TS/LS (+Z) -> TIMUR (+X)
+    // Pure rigid -90° Y rotation (det = +1, NO mirroring — matches official poster photo!):
+    //   local (x, y, z) -> world (-z, y, x)
+    //   old west (-X, Main Entrance) -> world -Z (UTARA)   [PU]
+    //   old east (+X, Toilet T1-T5)  -> world +Z (SELATAN) [T1-T5]
+    //   old north (-Z, TU/LU core)   -> world +X (TIMUR)   [TT / LFT]
+    //   old south (+Z, TS/LS + PS)   -> world -X (BARAT)   [TB / LFB / PB]
     this.buildingRoot = new THREE.Group();
-    this.buildingRoot.rotation.y = Math.PI / 2;
+    this.buildingRoot.rotation.y = -Math.PI / 2;
     this.buildingContent = new THREE.Group();
-    this.buildingContent.scale.x = -1;
     this.buildingRoot.add(this.buildingContent);
     this.scene.add(this.buildingRoot);
 
@@ -403,10 +406,10 @@ export class BuildingScene3D {
 
     // North tag: text top points -Z (Utara), so it reads upright from the
     // North-side hero camera and from the top-down North-up view.
-    addGroundTag("U · UTARA — PINTU UTAMA (PB)", 0, -LAYOUT.width / 2 - 2.4, 0, 10.4);
+    addGroundTag("U · UTARA — PINTU UTAMA (PU)", 0, -LAYOUT.width / 2 - 2.4, 0, 10.4);
     addGroundTag("S · SELATAN — ZONA TOILET & BELAKANG", 0, LAYOUT.width / 2 + 2.4, 0, 11.6);
-    addGroundTag("B · BARAT — TANGGA & LIFT BARAT", -LAYOUT.depth / 2 - 2.4, 0, Math.PI / 2, 11.0);
-    addGroundTag("T · TIMUR — TANGGA, LIFT & PINTU SAMPING (PS)", LAYOUT.depth / 2 + 2.4, 0, -Math.PI / 2, 13.4);
+    addGroundTag("B · BARAT — TANGGA, LIFT & PINTU SAMPING (PB)", -LAYOUT.depth / 2 - 2.4, 0, Math.PI / 2, 13.4);
+    addGroundTag("T · TIMUR — TANGGA & LIFT TIMUR (TT / LFT)", LAYOUT.depth / 2 + 2.4, 0, -Math.PI / 2, 11.8);
   }
 
   _buildFloorsAndArchitecture() {
@@ -846,7 +849,7 @@ export class BuildingScene3D {
       this.model.nodes.get(ENTRANCE_WEST_ID),
       -Math.PI / 2,
       "right",
-      "PB · PINTU UTAMA (U)",
+      "PU · PINTU UTAMA (U)",
     );
 
     // Side Entrance PS: poster +Z facade -> world +X (TIMUR). Arrow points inward.
@@ -855,7 +858,7 @@ export class BuildingScene3D {
       this.model.nodes.get(ENTRANCE_SOUTH_ID),
       0,
       "up",
-      "PS · PINTU SAMPING (T)",
+      "PB · PINTU SAMPING (B)",
     );
   }
 
@@ -1026,7 +1029,7 @@ export class BuildingScene3D {
       }
 
       // Stairwell roof icon label on top floor
-      const stairLblTex = makeLabelTexture(side === "north" ? "TANGGA BARAT (TU)" : "TANGGA TIMUR (TS)", {
+      const stairLblTex = makeLabelTexture(side === "north" ? "TANGGA TIMUR (TT)" : "TANGGA BARAT (TB)", {
         width: 384,
         height: 76,
         bg: "rgba(15, 23, 42, 0.94)",
@@ -1069,7 +1072,7 @@ export class BuildingScene3D {
       frame.position.copy(shaftBox.position);
       shaftGroup.add(frame);
 
-      const liftLblTex = makeLabelTexture(side === "north" ? "LIFT BARAT (LU)" : "LIFT TIMUR (LS)", {
+      const liftLblTex = makeLabelTexture(side === "north" ? "LIFT TIMUR (LFT)" : "LIFT BARAT (LFB)", {
         width: 320,
         height: 76,
         bg: "rgba(12, 74, 110, 0.94)",

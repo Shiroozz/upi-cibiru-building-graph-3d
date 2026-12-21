@@ -35,7 +35,7 @@
       </div>
       <div>
         <h1>Jalur Mobilisasi Gedung Baru 5 Lantai — 3D</h1>
-        <p class="subtitle">Pemodelan Graf G=(V,E,w) &bull; Dijkstra (SPT) &amp; Tarjan &bull; Simbol Ruang &amp; Nama Jalan Koridor</p>
+        <p class="subtitle">Pemodelan Graf G=(V,E,w) &bull; Dijkstra (SPT) &amp; Tarjan</p>
       </div>
     </div>
 
@@ -93,19 +93,19 @@
         <div class="preset-grid">
           <button class="preset-btn active" data-preset="normal">
             <strong>1. Mode Normal (Lift + Tangga Aktif)</strong>
-            <span>Rute PB (Utara) → R506 (Lt.5) via Lift Barat (LU)</span>
+            <span>Rute PU (Utara) → R506 (Lt.5) via Lift Timur (LFT)</span>
           </button>
           <button class="preset-btn" data-preset="blackout">
             <strong>2. Mati Listrik / Darurat</strong>
-            <span>Lift Barat (LU) &amp; Timur (LS) mati — wajib naik tangga</span>
+            <span>Lift Timur (LFT) &amp; Barat (LFB) mati — wajib naik tangga</span>
           </button>
           <button class="preset-btn" data-preset="detour">
             <strong>3. Gangguan Ganda (Memutar Lintas Lantai)</strong>
-            <span>Mati listrik + Blokir koridor Barat &amp; Timur Lt.3</span>
+            <span>Mati listrik + Blokir koridor Utara (K3-U2) &amp; Selatan (K3-S2) Lt.3</span>
           </button>
           <button class="preset-btn danger" data-preset="isolated">
             <strong>4. Gangguan Ganda (Sayap Terisolasi)</strong>
-            <span>Mati listrik + Tutup Tangga Barat (TU) + Blokir Lt.3</span>
+            <span>Mati listrik + Tutup Tangga Timur (TT) + Blokir Lt.3</span>
           </button>
         </div>
       </section>
@@ -114,22 +114,22 @@
         <div class="section-title">Akses Vertikal (Core Barat &amp; Timur)</div>
         <div class="toggle-grid">
           <label class="switch-card">
-            <span>Lift Barat (LU)</span>
+            <span>Lift Timur (LFT)</span>
             <input type="checkbox" id="toggle-north-lift" checked />
             <span class="pill" aria-hidden="true"></span>
           </label>
           <label class="switch-card">
-            <span>Lift Timur (LS)</span>
+            <span>Lift Barat (LFB)</span>
             <input type="checkbox" id="toggle-south-lift" checked />
             <span class="pill" aria-hidden="true"></span>
           </label>
           <label class="switch-card">
-            <span>Tangga Barat (TU)</span>
+            <span>Tangga Timur (TT)</span>
             <input type="checkbox" id="toggle-north-stair" checked />
             <span class="pill" aria-hidden="true"></span>
           </label>
           <label class="switch-card">
-            <span>Tangga Timur (TS)</span>
+            <span>Tangga Barat (TB)</span>
             <input type="checkbox" id="toggle-south-stair" checked />
             <span class="pill" aria-hidden="true"></span>
           </label>
@@ -202,8 +202,8 @@
       <section class="panel-section">
         <div class="section-title">Formulasi Graf Mobilisasi G = (V, E, w)</div>
         <div class="proof-box">
-          <strong>1. Himpunan Simpul (V):</strong> Setiap ruang kelas (<code>R101–R508</code>), <code>PERPUS</code> (Lt.4), toilet (<code>T1–T5</code>), pintu masuk Lt.1 (<code>PB, PS</code>), landing tangga (<code>TU, TS</code>), dan lobi lift (<code>LU, LS</code>) direpresentasikan sebagai simpul.<br/><br/>
-          <strong>2. Himpunan Sisi (E):</strong> Setiap koridor cincin horizontal (<code>K{lt}-{arah}{no}</code>), akses lobi lift (<code>AL</code>), tangga (<code>TGU/TGS</code>), dan poros lift (<code>LFU/LFS</code>) dimodelkan sebagai sisi yang dapat dilalui.<br/><br/>
+          <strong>1. Himpunan Simpul (V):</strong> Setiap ruang kelas (<code>R101–R508</code>), <code>PERPUS</code> (Lt.4), toilet (<code>T1–T5</code>), pintu masuk Lt.1 (<code>PU, PB</code>), landing tangga (<code>TT, TB</code>), dan lobi lift (<code>LFT, LFB</code>) direpresentasikan sebagai simpul.<br/><br/>
+          <strong>2. Himpunan Sisi (E):</strong> Setiap koridor cincin horizontal (<code>K{lt}-{arah}{no}</code>), akses lobi lift (<code>AL</code>), tangga (<code>TGT/TGB</code>), dan poros lift (<code>LFT/LFB</code>) dimodelkan sebagai sisi yang dapat dilalui.<br/><br/>
           <strong>3. Fungsi Bobot w(e):</strong> Waktu tempuh (detik) &amp; jarak (meter). Tangga <strong>berarah asimetris</strong>: naik <code>22 dtk</code> ≠ turun <code>14 dtk</code>; lift <code>12 dtk + 3 dtk/lt</code>.
         </div>
       </section>
@@ -245,9 +245,9 @@
           <li><span>K{f}-B1..B4</span><span>Koridor Utara Lt.f</span></li>
           <li><span>K{f}-T1..T3</span><span>Koridor Selatan Lt.f</span></li>
           <li><span>K{f}-S1..S3</span><span>Koridor Timur Lt.f</span></li>
-          <li><span>AL{f}-U / AL{f}-S</span><span>Akses Lobi Lift Barat / Timur</span></li>
-          <li><span>TGU / TGS</span><span>Tangga Barat / Timur</span></li>
-          <li><span>LFU / LFS</span><span>Lift Barat / Timur</span></li>
+          <li><span>AL{f}-T / AL{f}-B</span><span>Akses Lobi Lift Timur / Barat</span></li>
+          <li><span>TGT / TGB</span><span>Tangga Timur / Barat</span></li>
+          <li><span>LFT / LFB</span><span>Lift Timur / Barat</span></li>
         </ul>
       </section>
     </div>
@@ -258,7 +258,7 @@
       <p class="hint-text" style="margin-bottom:0">
         Jarak lapangan: 1 petak = 0,8 m (Denah Evakuasi Gedung Perkuliahan B, Lt.1-2; Lt.3-5 proporsional estimasi).<br/><br/>
         Waktu = estimasi kecepatan jalan kaki normal 1,2 m/dtk + asumsi vertikal (Tangga naik 22 dtk / turun 14 dtk / 14 m; Lift tunggu 12 dtk + 3 dtk/lt).<br/><br/>
-        Orientasi: Pintu Utama PB menghadap Utara (U), Toilet di Selatan (S), core Barat (TU/LU) &amp; Timur (TS/LS).
+        Orientasi: Pintu Utama PU menghadap Utara (U), Toilet di Selatan (S), core Timur (TT/LFT) &amp; Barat (TB/LFB) + Pintu Samping PB.
       </p>
     </section>
   </aside>
@@ -279,7 +279,7 @@
         <div class="section-title">Perbandingan Rute (Aktif vs Normal)</div>
         <div class="route-summary-card">
           <div class="route-header">
-            <span id="route-pair-label" class="mono">PB → R506</span>
+            <span id="route-pair-label" class="mono">PU → R506</span>
             <span id="detour-badge" class="detour-badge neutral">1,0× Optimal</span>
           </div>
 
@@ -350,7 +350,7 @@
         <div class="section-title">Bobot Realistis &amp; Struktur Denah</div>
         <ul class="weight-list mono">
           <li><span>Lt.1–3 / Lt.4 / Lt.5</span><span>7 Kls / Perpus+5 / 8 Kls</span></li>
-          <li><span>Pintu Masuk Lt.1</span><span>Pintu Utama PB (Utara) + Pintu Samping PS (Timur)</span></li>
+          <li><span>Pintu Masuk Lt.1</span><span>Pintu Utama PU (Utara) + Pintu Samping PB (Barat)</span></li>
           <li><span>Kecepatan jalan kaki</span><span>1,2 m/dtk</span></li>
           <li><span>Naik / Turun Tangga</span><span>22 dtk / 14 dtk / 14 m</span></li>
           <li><span>Lift (tunggu + jalan)</span><span>12 dtk + 3 dtk/lt</span></li>
@@ -358,7 +358,7 @@
         <p class="hint-text" style="margin:8px 0 0">
           Jarak lapangan: 1 petak = 0,8 m (Denah Evakuasi Gedung Perkuliahan B, Lt.1-2; Lt.3-5 proporsional estimasi).<br/><br/>
           Waktu = estimasi kecepatan jalan kaki normal 1,2 m/dtk + asumsi vertikal (Tangga naik 22 dtk / turun 14 dtk / 14 m; Lift tunggu 12 dtk + 3 dtk/lt).<br/><br/>
-          Orientasi: Pintu Utama PB menghadap Utara (U), Toilet di Selatan (S), core Barat (TU/LU) &amp; Timur (TS/LS).
+          Orientasi: Pintu Utama PU menghadap Utara (U), Toilet di Selatan (S), core Timur (TT/LFT) &amp; Barat (TB/LFB) + Pintu Samping PB.
         </p>
       </section>
     </div>

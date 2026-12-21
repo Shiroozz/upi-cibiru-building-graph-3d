@@ -3,8 +3,11 @@
  *
  * Focus: Pemodelan Graf Jalur Mobilisasi Gedung Baru 5 Lantai (UPI Cibiru)
  *
- * Compass orientation: Pintu Utama (PB) menghadap UTARA. Relative to the
- * original poster axes, the building is rotated +90° CW around +Y:
+ * Compass orientation (pure rigid rotateY(-90°), NO mirroring — exact match to official poster):
+ *   old west  (-X) -> UTARA   (-Z): Pintu Utama (PU), K{f}-U*
+ *   old east  (+X) -> SELATAN (+Z): Toilet T1-T5,     K{f}-S*
+ *   old north (-Z) -> TIMUR   (+X): TT/LFT cores,     K{f}-T*
+ *   old south (+Z) -> BARAT   (-X): TB/LFB cores,     K{f}-B*, Pintu Samping (PB)
  *   - legacy -X (PB / main-entrance wing) -> UTARA (U)
  *   - legacy +X (T1–T5 toilet wing)      -> SELATAN (S)
  *   - legacy -Z (TU / LU core)           -> BARAT (B)
@@ -206,7 +209,7 @@ function getFloorSpec(f) {
         {
           id: "R401",
           shortLabel: "R401",
-          label: "Ruang R401 (Utara-Timur, Lt.4)",
+          label: "Ruang R401 (Utara-Barat, Lt.4)",
           z: LAYOUT.zRow3,
           corrZ: LAYOUT.zRow3,
           boxDepth: 4.1,
@@ -216,7 +219,7 @@ function getFloorSpec(f) {
         {
           id: "R402",
           shortLabel: "R402",
-          label: "Ruang R402 (Utara-Timur, Lt.4)",
+          label: "Ruang R402 (Utara-Barat, Lt.4)",
           z: LAYOUT.zRow4,
           corrZ: LAYOUT.southCorrZ,
           boxDepth: 4.1,
@@ -228,7 +231,7 @@ function getFloorSpec(f) {
         {
           id: "R403",
           shortLabel: "R403",
-          label: "Ruang R403 (Selatan-Barat, Lt.4)",
+          label: "Ruang R403 (Selatan-Timur, Lt.4)",
           z: LAYOUT.zRow1,
           corrZ: LAYOUT.northCorrZ,
           boxDepth: 4.1,
@@ -238,7 +241,7 @@ function getFloorSpec(f) {
         {
           id: "R404",
           shortLabel: "R404",
-          label: "Ruang R404 (Selatan-Barat, Lt.4)",
+          label: "Ruang R404 (Selatan-Timur, Lt.4)",
           z: LAYOUT.zRow2,
           corrZ: LAYOUT.zRow2,
           boxDepth: 4.1,
@@ -248,7 +251,7 @@ function getFloorSpec(f) {
         {
           id: "R405",
           shortLabel: "R405",
-          label: "Ruang R405 (Selatan-Timur, Lt.4)",
+          label: "Ruang R405 (Selatan-Barat, Lt.4)",
           z: LAYOUT.zRow4,
           corrZ: LAYOUT.southCorrZ,
           boxDepth: 4.1,
@@ -262,11 +265,11 @@ function getFloorSpec(f) {
   // Lantai 5: 5 Kelas di Sayap Barat (termasuk ruang tengah) + 3 Kelas di Sayap Timur
   if (f === 4) {
     const westPositions = [
-      { id: "R501", z: -10.5, corrZ: LAYOUT.northCorrZ, desc: "Utara-Barat 1" },
-      { id: "R502", z: -5.25, corrZ: -5.25, desc: "Utara-Barat 2" },
+      { id: "R501", z: -10.5, corrZ: LAYOUT.northCorrZ, desc: "Utara-Timur 1" },
+      { id: "R502", z: -5.25, corrZ: -5.25, desc: "Utara-Timur 2" },
       { id: "R503", z: 0.0, corrZ: 0.0, desc: "Utara-Tengah 3" },
-      { id: "R504", z: 5.25, corrZ: 5.25, desc: "Utara-Timur 4" },
-      { id: "R505", z: 10.5, corrZ: LAYOUT.southCorrZ, desc: "Utara-Timur 5" },
+      { id: "R504", z: 5.25, corrZ: 5.25, desc: "Utara-Barat 4" },
+      { id: "R505", z: 10.5, corrZ: LAYOUT.southCorrZ, desc: "Utara-Barat 5" },
     ];
     return {
       west: westPositions.map((r) => ({
@@ -283,7 +286,7 @@ function getFloorSpec(f) {
         {
           id: "R506",
           shortLabel: "R506",
-          label: "Ruang R506 (Selatan-Barat, Lt.5)",
+          label: "Ruang R506 (Selatan-Timur, Lt.5)",
           z: LAYOUT.zRow1,
           corrZ: LAYOUT.northCorrZ,
           boxDepth: 4.1,
@@ -293,7 +296,7 @@ function getFloorSpec(f) {
         {
           id: "R507",
           shortLabel: "R507",
-          label: "Ruang R507 (Selatan-Barat, Lt.5)",
+          label: "Ruang R507 (Selatan-Timur, Lt.5)",
           z: LAYOUT.zRow2,
           corrZ: LAYOUT.zRow2,
           boxDepth: 4.1,
@@ -303,7 +306,7 @@ function getFloorSpec(f) {
         {
           id: "R508",
           shortLabel: "R508",
-          label: "Ruang R508 (Selatan-Timur, Lt.5)",
+          label: "Ruang R508 (Selatan-Barat, Lt.5)",
           z: LAYOUT.zRow4,
           corrZ: LAYOUT.southCorrZ,
           boxDepth: 4.1,
@@ -352,15 +355,15 @@ function getFloorSpec(f) {
   // Lantai 3: 4 Kelas Barat + 3 Kelas Timur
   return {
     west: [
-      { id: `R${fl}01`, shortLabel: `R${fl}01`, label: `Ruang R${fl}01 (Utara-Barat 1, Lt.${fl})`, z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow1 - 2.05, zMax: LAYOUT.zRow1 + 2.05 },
-      { id: `R${fl}02`, shortLabel: `R${fl}02`, label: `Ruang R${fl}02 (Utara-Barat 2, Lt.${fl})`, z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1, zMin: LAYOUT.zRow2 - 2.05, zMax: LAYOUT.zRow2 + 2.05 },
-      { id: `R${fl}03`, shortLabel: `R${fl}03`, label: `Ruang R${fl}03 (Utara-Timur 3, Lt.${fl})`, z: LAYOUT.zRow3, corrZ: LAYOUT.zRow3, boxDepth: 4.1, zMin: LAYOUT.zRow3 - 2.05, zMax: LAYOUT.zRow3 + 2.05 },
-      { id: `R${fl}04`, shortLabel: `R${fl}04`, label: `Ruang R${fl}04 (Utara-Timur 4, Lt.${fl})`, z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow4 - 2.05, zMax: LAYOUT.zRow4 + 2.05 },
+      { id: `R${fl}01`, shortLabel: `R${fl}01`, label: `Ruang R${fl}01 (Utara-Timur 1, Lt.${fl})`, z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow1 - 2.05, zMax: LAYOUT.zRow1 + 2.05 },
+      { id: `R${fl}02`, shortLabel: `R${fl}02`, label: `Ruang R${fl}02 (Utara-Timur 2, Lt.${fl})`, z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1, zMin: LAYOUT.zRow2 - 2.05, zMax: LAYOUT.zRow2 + 2.05 },
+      { id: `R${fl}03`, shortLabel: `R${fl}03`, label: `Ruang R${fl}03 (Utara-Barat 3, Lt.${fl})`, z: LAYOUT.zRow3, corrZ: LAYOUT.zRow3, boxDepth: 4.1, zMin: LAYOUT.zRow3 - 2.05, zMax: LAYOUT.zRow3 + 2.05 },
+      { id: `R${fl}04`, shortLabel: `R${fl}04`, label: `Ruang R${fl}04 (Utara-Barat 4, Lt.${fl})`, z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow4 - 2.05, zMax: LAYOUT.zRow4 + 2.05 },
     ],
     east: [
-      { id: `R${fl}05`, shortLabel: `R${fl}05`, label: `Ruang R${fl}05 (Selatan-Barat 5, Lt.${fl})`, z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow1 - 2.05, zMax: LAYOUT.zRow1 + 2.05 },
-      { id: `R${fl}06`, shortLabel: `R${fl}06`, label: `Ruang R${fl}06 (Selatan-Barat 6, Lt.${fl})`, z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1, zMin: LAYOUT.zRow2 - 2.05, zMax: LAYOUT.zRow2 + 2.05 },
-      { id: `R${fl}07`, shortLabel: `R${fl}07`, label: `Ruang R${fl}07 (Selatan-Timur 7, Lt.${fl})`, z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow4 - 2.05, zMax: LAYOUT.zRow4 + 2.05 },
+      { id: `R${fl}05`, shortLabel: `R${fl}05`, label: `Ruang R${fl}05 (Selatan-Timur 5, Lt.${fl})`, z: LAYOUT.zRow1, corrZ: LAYOUT.northCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow1 - 2.05, zMax: LAYOUT.zRow1 + 2.05 },
+      { id: `R${fl}06`, shortLabel: `R${fl}06`, label: `Ruang R${fl}06 (Selatan-Timur 6, Lt.${fl})`, z: LAYOUT.zRow2, corrZ: LAYOUT.zRow2, boxDepth: 4.1, zMin: LAYOUT.zRow2 - 2.05, zMax: LAYOUT.zRow2 + 2.05 },
+      { id: `R${fl}07`, shortLabel: `R${fl}07`, label: `Ruang R${fl}07 (Selatan-Barat 7, Lt.${fl})`, z: LAYOUT.zRow4, corrZ: LAYOUT.southCorrZ, boxDepth: 4.1, zMin: LAYOUT.zRow4 - 2.05, zMax: LAYOUT.zRow4 + 2.05 },
     ],
   };
 }
@@ -437,8 +440,8 @@ export function createBuildingModel() {
     // Tangga Barat (TU) + Lift Barat (LU)
     nodes.set(stairNorthId(f), {
       id: stairNorthId(f),
-      label: `Tangga Barat Lt.${fl} (${stairNorthId(f)})`,
-      shortLabel: stairNorthId(f),
+      label: `Tangga Timur Lt.${fl} (TT${fl})`,
+      shortLabel: `TT${fl}`,
       type: "stair",
       side: "north",
       floor: f,
@@ -447,8 +450,8 @@ export function createBuildingModel() {
     });
     nodes.set(liftNorthId(f), {
       id: liftNorthId(f),
-      label: `Lift Barat Lt.${fl} (${liftNorthId(f)})`,
-      shortLabel: liftNorthId(f),
+      label: `Lift Timur Lt.${fl} (LFT${fl})`,
+      shortLabel: `LFT${fl}`,
       type: "lift",
       side: "north",
       floor: f,
@@ -460,8 +463,8 @@ export function createBuildingModel() {
     // Tangga Timur (TS) + Lift Timur (LS)
     nodes.set(stairSouthId(f), {
       id: stairSouthId(f),
-      label: `Tangga Timur Lt.${fl} (${stairSouthId(f)})`,
-      shortLabel: stairSouthId(f),
+      label: `Tangga Barat Lt.${fl} (TB${fl})`,
+      shortLabel: `TB${fl}`,
       type: "stair",
       side: "south",
       floor: f,
@@ -470,8 +473,8 @@ export function createBuildingModel() {
     });
     nodes.set(liftSouthId(f), {
       id: liftSouthId(f),
-      label: `Lift Timur Lt.${fl} (${liftSouthId(f)})`,
-      shortLabel: liftSouthId(f),
+      label: `Lift Barat Lt.${fl} (LFB${fl})`,
+      shortLabel: `LFB${fl}`,
       type: "lift",
       side: "south",
       floor: f,
@@ -483,8 +486,8 @@ export function createBuildingModel() {
     if (f === 0) {
       nodes.set(ENTRANCE_WEST_ID, {
         id: ENTRANCE_WEST_ID,
-        label: "Pintu Utama Utara Lt.1 (PB)",
-        shortLabel: "PB",
+        label: "Pintu Utama Utara Lt.1 (PU)",
+        shortLabel: "PU",
         type: "entrance",
         side: "west",
         floor: 0,
@@ -493,8 +496,8 @@ export function createBuildingModel() {
       });
       nodes.set(ENTRANCE_SOUTH_ID, {
         id: ENTRANCE_SOUTH_ID,
-        label: "Pintu Samping Timur Lt.1 (PS)",
-        shortLabel: "PS",
+        label: "Pintu Samping Barat Lt.1 (PB)",
+        shortLabel: "PB",
         type: "entrance",
         side: "south",
         floor: 0,
@@ -538,52 +541,52 @@ export function createBuildingModel() {
 
     // 1. West-side core corridor (legacy code U): firstWest -- TU -- firstEast
     if (f === 0) {
-      pushSeg(`K${fl}-U1`, `Jl. Barat Utara Lt.${fl}`, firstWest, stairNorthId(f), 7.5, false);
-      pushSeg(`K${fl}-U2`, `Jl. Barat Selatan Lt.${fl}`, stairNorthId(f), firstEast, 11.5, true);
+      pushSeg(`K${fl}-T1`, `Jl. Timur Utara Lt.${fl}`, firstWest, stairNorthId(f), 7.5, false);
+      pushSeg(`K${fl}-T2`, `Jl. Timur Selatan Lt.${fl}`, stairNorthId(f), firstEast, 11.5, true);
     } else {
       const estimated = f >= 2;
-      pushSeg(`K${fl}-U1`, `Jl. Barat Utara Lt.${fl}`, firstWest, stairNorthId(f), 6.5, estimated);
-      pushSeg(`K${fl}-U2`, `Jl. Barat Selatan Lt.${fl}`, stairNorthId(f), firstEast, 6.5, estimated);
+      pushSeg(`K${fl}-T1`, `Jl. Timur Utara Lt.${fl}`, firstWest, stairNorthId(f), 6.5, estimated);
+      pushSeg(`K${fl}-T2`, `Jl. Timur Selatan Lt.${fl}`, stairNorthId(f), firstEast, 6.5, estimated);
     }
 
     // 2. North-side main corridor (legacy code B): varies per floor!
     if (f === 0) {
       // Lantai 1: R101 -- R102 -- PB -- R103 -- R104
-      pushSeg("K1-B1", "Jl. Utara 1 Lt.1", "R101", "R102", 13, false);
-      pushSeg("K1-B2", "Jl. Utara Pintu Utama Lt.1", "R102", ENTRANCE_WEST_ID, 8, false);
-      pushSeg("K1-B3", "Jl. Utara 3 Lt.1", ENTRANCE_WEST_ID, "R103", 8, true);
-      pushSeg("K1-B4", "Jl. Utara 4 Lt.1", "R103", "R104", 13, true);
+      pushSeg("K1-U1", "Jl. Utara Timur 1 Lt.1", "R101", "R102", 13, false);
+      pushSeg("K1-U2", "Jl. Utara Pintu Utama Lt.1", "R102", ENTRANCE_WEST_ID, 8, false);
+      pushSeg("K1-U3", "Jl. Utara Barat 3 Lt.1", ENTRANCE_WEST_ID, "R103", 8, true);
+      pushSeg("K1-U4", "Jl. Utara Barat 4 Lt.1", "R103", "R104", 13, true);
     } else if (f === 3) {
       // Lantai 4: PERPUS -- R401 -- R402
-      pushSeg("K4-B1", "Jl. Utara Perpustakaan Lt.4", PERPUS_ID, "R401", 22, true);
-      pushSeg("K4-B2", "Jl. Utara Timur Lt.4", "R401", "R402", 10, true);
+      pushSeg("K4-U1", "Jl. Utara Perpustakaan Lt.4", PERPUS_ID, "R401", 22, true);
+      pushSeg("K4-U2", "Jl. Utara Barat Lt.4", "R401", "R402", 10, true);
     } else if (f === 4) {
       // Lantai 5: R501 -- R502 -- R503 -- R504 -- R505 (5 rooms on North Wing!)
-      pushSeg("K5-B1", "Jl. Utara 1 Lt.5", "R501", "R502", 8, true);
-      pushSeg("K5-B2", "Jl. Utara 2 Lt.5", "R502", "R503", 8, true);
-      pushSeg("K5-B3", "Jl. Utara 3 Lt.5", "R503", "R504", 8, true);
-      pushSeg("K5-B4", "Jl. Utara 4 Lt.5", "R504", "R505", 8, true);
+      pushSeg("K5-U1", "Jl. Utara Timur 1 Lt.5", "R501", "R502", 8, true);
+      pushSeg("K5-U2", "Jl. Utara Timur 2 Lt.5", "R502", "R503", 8, true);
+      pushSeg("K5-U3", "Jl. Utara Barat 3 Lt.5", "R503", "R504", 8, true);
+      pushSeg("K5-U4", "Jl. Utara Barat 4 Lt.5", "R504", "R505", 8, true);
     } else {
       // Lantai 2 & 3: R*01 -- R*02 -- R*03 -- R*04
-      pushSeg(`K${fl}-B1`, `Jl. Utara 1 Lt.${fl}`, `R${fl}01`, `R${fl}02`, 10, true);
-      pushSeg(`K${fl}-B2`, `Jl. Utara Tengah Lt.${fl}`, `R${fl}02`, `R${fl}03`, 12, true);
-      pushSeg(`K${fl}-B3`, `Jl. Utara 3 Lt.${fl}`, `R${fl}03`, `R${fl}04`, 10, true);
+      pushSeg(`K${fl}-U1`, `Jl. Utara Timur 1 Lt.${fl}`, `R${fl}01`, `R${fl}02`, 10, true);
+      pushSeg(`K${fl}-U2`, `Jl. Utara Tengah Lt.${fl}`, `R${fl}02`, `R${fl}03`, 12, true);
+      pushSeg(`K${fl}-U3`, `Jl. Utara Barat 3 Lt.${fl}`, `R${fl}03`, `R${fl}04`, 10, true);
     }
 
     // 3. South-side corridor (legacy code T): firstEast -- secondEast -- Toilet -- lastEast
     const tEstimated = f !== 1;
-    pushSeg(`K${fl}-T1`, `Jl. Selatan 1 Lt.${fl}`, firstEast, secondEast, 13, tEstimated);
-    pushSeg(`K${fl}-T2`, `Jl. Selatan Toilet 1 Lt.${fl}`, secondEast, tId, 6, tEstimated);
-    pushSeg(`K${fl}-T3`, `Jl. Selatan Toilet 2 Lt.${fl}`, tId, lastEast, 13, tEstimated);
+    pushSeg(`K${fl}-S1`, `Jl. Selatan Timur 1 Lt.${fl}`, firstEast, secondEast, 13, tEstimated);
+    pushSeg(`K${fl}-S2`, `Jl. Selatan Toilet-T Lt.${fl}`, secondEast, tId, 6, tEstimated);
+    pushSeg(`K${fl}-S3`, `Jl. Selatan Toilet-B Lt.${fl}`, tId, lastEast, 13, tEstimated);
 
     // 4. East-side corridor (legacy code S): lastWest -- TS -- (Lt.1: PS) -- lastEast
     if (f === 0) {
-      pushSeg("K1-S1", "Jl. Timur Utara Lt.1", lastWest, stairSouthId(0), 7.5, true);
-      pushSeg("K1-S2", "Jl. Timur Pintu Samping Lt.1", stairSouthId(0), ENTRANCE_SOUTH_ID, 6.5, false);
-      pushSeg("K1-S3", "Jl. Timur 3 Lt.1", ENTRANCE_SOUTH_ID, lastEast, 5, false);
+      pushSeg("K1-B1", "Jl. Barat Utara Lt.1", lastWest, stairSouthId(0), 7.5, true);
+      pushSeg("K1-B2", "Jl. Barat Pintu Samping Lt.1", stairSouthId(0), ENTRANCE_SOUTH_ID, 6.5, false);
+      pushSeg("K1-B3", "Jl. Barat Selatan Lt.1", ENTRANCE_SOUTH_ID, lastEast, 5, false);
     } else {
-      pushSeg(`K${fl}-S1`, `Jl. Timur Utara Lt.${fl}`, lastWest, stairSouthId(f), 6.5, true);
-      pushSeg(`K${fl}-S2`, `Jl. Timur Selatan Lt.${fl}`, stairSouthId(f), lastEast, 6.5, true);
+      pushSeg(`K${fl}-B1`, `Jl. Barat Utara Lt.${fl}`, lastWest, stairSouthId(f), 6.5, true);
+      pushSeg(`K${fl}-B2`, `Jl. Barat Selatan Lt.${fl}`, stairSouthId(f), lastEast, 6.5, true);
     }
   }
 
@@ -674,8 +677,8 @@ export function buildActiveGraphs(model, state) {
     if (state.northLiftOn) {
       const meta = {
         ...liftAccessMeta(),
-        code: `AL${fl}-U`,
-        streetName: `Akses Lobi Lift Barat Lt.${fl}`,
+        code: `AL${fl}-T`,
+        streetName: `Akses Lobi Lift Timur Lt.${fl}`,
       };
       addDirected(stairNorthId(f), liftNorthId(f), liftAccessTimeS, liftAccessDistM, "lift-access", meta);
       addDirected(liftNorthId(f), stairNorthId(f), liftAccessTimeS, liftAccessDistM, "lift-access", meta);
@@ -684,8 +687,8 @@ export function buildActiveGraphs(model, state) {
     if (state.southLiftOn) {
       const meta = {
         ...liftAccessMeta(),
-        code: `AL${fl}-S`,
-        streetName: `Akses Lobi Lift Timur Lt.${fl}`,
+        code: `AL${fl}-B`,
+        streetName: `Akses Lobi Lift Barat Lt.${fl}`,
       };
       addDirected(stairSouthId(f), liftSouthId(f), liftAccessTimeS, liftAccessDistM, "lift-access", meta);
       addDirected(liftSouthId(f), stairSouthId(f), liftAccessTimeS, liftAccessDistM, "lift-access", meta);
@@ -709,12 +712,12 @@ export function buildActiveGraphs(model, state) {
       addDirected(a, b, VERTICAL_ASSUMPTIONS.stairUpTimeS, VERTICAL_ASSUMPTIONS.stairDistM, "stair-up", {
         ...stairVerticalMeta,
         side: "north", fromFloor: f, toFloor: f + 1,
-        code: `TGU(${flA}↑${flB})`, streetName: `Tangga Barat Naik Lt.${flA}→Lt.${flB}`,
+        code: `TGT(${flA}↑${flB})`, streetName: `Tangga Timur Naik Lt.${flA}→Lt.${flB}`,
       });
       addDirected(b, a, VERTICAL_ASSUMPTIONS.stairDownTimeS, VERTICAL_ASSUMPTIONS.stairDistM, "stair-down", {
         ...stairVerticalMeta,
         side: "north", fromFloor: f + 1, toFloor: f,
-        code: `TGU(${flB}↓${flA})`, streetName: `Tangga Barat Turun Lt.${flB}→Lt.${flA}`,
+        code: `TGT(${flB}↓${flA})`, streetName: `Tangga Timur Turun Lt.${flB}→Lt.${flA}`,
       });
       addUndirected(a, b, "stair");
     }
@@ -724,12 +727,12 @@ export function buildActiveGraphs(model, state) {
       addDirected(a, b, VERTICAL_ASSUMPTIONS.stairUpTimeS, VERTICAL_ASSUMPTIONS.stairDistM, "stair-up", {
         ...stairVerticalMeta,
         side: "south", fromFloor: f, toFloor: f + 1,
-        code: `TGS(${flA}↑${flB})`, streetName: `Tangga Timur Naik Lt.${flA}→Lt.${flB}`,
+        code: `TGB(${flA}↑${flB})`, streetName: `Tangga Barat Naik Lt.${flA}→Lt.${flB}`,
       });
       addDirected(b, a, VERTICAL_ASSUMPTIONS.stairDownTimeS, VERTICAL_ASSUMPTIONS.stairDistM, "stair-down", {
         ...stairVerticalMeta,
         side: "south", fromFloor: f + 1, toFloor: f,
-        code: `TGS(${flB}↓${flA})`, streetName: `Tangga Timur Turun Lt.${flB}→Lt.${flA}`,
+        code: `TGB(${flB}↓${flA})`, streetName: `Tangga Barat Turun Lt.${flB}→Lt.${flA}`,
       });
       addUndirected(a, b, "stair");
     }
@@ -747,14 +750,14 @@ export function buildActiveGraphs(model, state) {
         addDirected(liftNorthId(f), liftNorthId(g), timeS, distanceM, "lift-ride", {
           tiles: 0, isEstimated: true, rangeTiles: null, rangeDistM: null,
           side: "north", fromFloor: f, toFloor: g,
-          code: `LFU(${f + 1}${arrow}${g + 1})`, streetName: `Lift Barat Lt.${f + 1}→Lt.${g + 1}`,
+          code: `LFT(${f + 1}${arrow}${g + 1})`, streetName: `Lift Timur Lt.${f + 1}→Lt.${g + 1}`,
         });
       }
       if (state.southLiftOn) {
         addDirected(liftSouthId(f), liftSouthId(g), timeS, distanceM, "lift-ride", {
           tiles: 0, isEstimated: true, rangeTiles: null, rangeDistM: null,
           side: "south", fromFloor: f, toFloor: g,
-          code: `LFS(${f + 1}${arrow}${g + 1})`, streetName: `Lift Timur Lt.${f + 1}→Lt.${g + 1}`,
+          code: `LFB(${f + 1}${arrow}${g + 1})`, streetName: `Lift Barat Lt.${f + 1}→Lt.${g + 1}`,
         });
       }
     }

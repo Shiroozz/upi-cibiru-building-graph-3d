@@ -48,12 +48,12 @@ Seluruh arsitektur, simpul, rute, dan overlay berada di dalam **`this.buildingRo
 
 ```js
 this.buildingRoot = new THREE.Group();
-this.buildingRoot.rotation.y = Math.PI / 2; // +90° terhadap +Y
-// Pemetaan koordinat: lokal (x, y, z) → dunia (z, y, -x)
-// PB (-X lokal)     → (0, y, -Z dunia) = UTARA (U)
+this.buildingRoot.rotation.y = -Math.PI / 2; // -90° murni (tanpa cermin)
+// Pemetaan koordinat: lokal (x, y, z) → dunia (-z, y, x)
+// PU (-X lokal)     → (0, y, -Z dunia) = UTARA (U)
 // Toilet (+X lokal) → (0, y, +Z dunia) = SELATAN (S)
-// TU/LU (-Z lokal)  → (-X dunia, y, 0) = BARAT (B)
-// TS/LS (+Z lokal)  → (+X dunia, y, 0) = TIMUR (T)
+// TT/LFT (-Z lokal) → (+X dunia, y, 0) = TIMUR (T)
+// TB/LFB (+Z lokal) → (-X dunia, y, 0) = BARAT (B)
 ```
 
 ---
