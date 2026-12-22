@@ -41,3 +41,5 @@ Buka:
 - `4-Report-ASD-STE100-EN.pdf` — Technical Report ASD-STE100 (English)
 - `5-Panduan-ELI5-ID-EN.pdf` — Panduan Presentasi ELI5 (ID & EN)
 - `6-Cheatsheet-Kode.pdf` — Cheatsheet Kode & Rumus Proyek
+- `7-Panduan-Presentasi-Kelompok-ID-EN.pdf` — Naskah presentasi poster untuk kelompok (ID & EN)
+- `8-Presentasi-Gheysar-Pustaka-Metode-ID-EN.pdf` — Naskah presentasi Kajian Pustaka & Metode (ID & EN)

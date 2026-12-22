@@ -12,7 +12,7 @@
 - Muhammad Syafiq Ghazwani (`2603698`)
 - Aric Rashad (`2606080`)
 
-**Tanggal Finalisasi:** 21 Desember 2026
+**Tanggal Finalisasi:** 21 Desember 2026 (revisi 22 Desember 2026)
 
 ---
 
@@ -30,10 +30,10 @@ Mobilitas harian mahasiswa dan dosen maupun skenario evakuasi darurat di gedung 
 2. **Orientasi Geografis Konsisten:** Pada tampilan 3D, grup bangunan diputar $-90^\circ$ (rotasi murni tanpa cermin) terhadap sumbu vertikal ($+Y$) sehingga posisi dunia mengikuti arah lapangan sebenarnya:
    - **Utara (U, $-Z$):** Sayap depan berisi **Pintu Utama (`PU`)** dan 4 ruang per lantai (Lt.1–3).
    - **Selatan (S, $+Z$):** Sayap belakang berisi **Zona Toilet (`T1–T5`)** dan 3 ruang per lantai.
-   - **Barat (B, $-X$):** Core vertikal kiri berisi **Tangga Timur (`TT`)** dan **Lift Barat (`LU`)**.
+   - **Timur (T, $+X$):** Core vertikal kanan berisi **Tangga Timur (`TT`)** dan **Lift Timur (`LFT`)**.
    - **Barat (B, $-X$):** Core vertikal kiri berisi **Tangga Barat (`TB`)**, **Lift Barat (`LFB`)**, dan **Pintu Samping (`PB`)** di Lt.1.
 
-Catatan teknis: Kode internal simpul (`PU`, `PB`, `TT`, `LFT`, `TB`, `LFB`) dipertahankan agar konsisten dengan struktur kode dan validasi sebelumnya, namun seluruh label antarmuka dan panduan rute sudah diselaraskan ke arah geografis di atas.
+Catatan teknis: Laporan ini memakai kode tampilan (`PU`, `PB`, `TT`, `LFT`, `TB`, `LFB`). ID internal di `graph-engine.js` (`PB`, `PS`, `TU`, `LU`, `TS`, `LS`, dengan urutan yang sama) dipertahankan agar konsisten dengan struktur kode dan validasi sebelumnya, namun seluruh label antarmuka dan panduan rute sudah diselaraskan ke arah geografis di atas.
 
 ---
 
@@ -61,7 +61,7 @@ $$d_e = t_e \times 0{,}8\ \text{m}, \qquad w_{\text{time}}(e) = \frac{d_e}{1{,}2
 | Lt.1 | Koridor tengah → belokan tangga kiri (`K1-U1`) | 13,0 | 10,4 m | 8,67 dtk | Terukur |
 | Lt.1 | Belokan (`6`) + stub tangga kiri (`1,5`) (`K1-T1`) | 7,5 | 6,0 m | 5,00 dtk | Terukur |
 | **Lt.1** | **Total `PU → TT1`** | **28,5** | **22,8 m** | **19,00 dtk** | **Terukur** |
-| Lt.1 | Stub (`1,5`) + belokan sisi tangga kanan (`5`) (`K1-U2`) | 6,5 | 5,2 m | 4,33 dtk | Terukur |
+| Lt.1 | Stub (`1,5`) + belokan sisi tangga kanan (`5`) (`K1-B2`) | 6,5 | 5,2 m | 4,33 dtk | Terukur |
 | Lt.1 | Belokan → R. Kerjasama Kelembagaan (`K1-B3`) | 5,0 | 4,0 m | 3,33 dtk | Terukur |
 | **Lt.1** | **Total `TB1 → R107`** | **11,5** | **9,2 m** | **7,67 dtk** | **Terukur** |
 | Lt.2 | Stub tangga kiri (`1,5`) + belokan ke koridor (`5`) (`K2-T1`, `K2-T2`) | 6,5 | 5,2 m | 4,33 dtk | Terukur |
@@ -88,7 +88,7 @@ Pada kondisi *blackout* (lift mati, 10 simpul lift nonaktif):
 
 ## 3. Algoritma yang Digunakan
 
-1. **Algoritma Dijkstra (*Shortest Path Tree*):** Kompleksitas $O((|V|+|A|)\log|V|)$. Mendukung dua fungsi bobot non-negatif:
+1. **Algoritma Dijkstra (*Shortest Path Tree*):** Kompleksitas teoretis $O((|V|+|A|)\log|V|)$ dengan *priority queue*. Implementasi proyek memakai seleksi linear, yaitu $O(|V|^2+|A|)$. Mendukung dua fungsi bobot non-negatif:
    - `metric = 'time'`: meminimalkan total estimasi waktu $w_{\text{time}}(e)$ (dtk).
    - `metric = 'distance'`: meminimalkan total jarak fisik $d_e$ (m).
    Keluarannya mencakup `totalTiles`, `totalDistanceM`, `totalTimeS`, serta rincian langkah segmen (`steps`).
@@ -108,6 +108,8 @@ Pada kondisi *blackout* (lift mati, 10 simpul lift nonaktif):
 | **S4 Gangguan Ganda** | `R302 → R303`, lift mati + blok `K3-U2`, `K3-S2` | 52 / 58 / 116 | 78,0 | 90,4 m | 88,0 dtk | 11,00× wkt / 9,42× jrk | 51 | 6 / 8 | 1 |
 | **S5 Terisolasi** | `R302 → PU`, S4 + tutup Tangga Timur (`TT`) | 52 / 54 / 108 | ∞ | ∞ | **UNREACHABLE** | — | 4 | 10 / 12 | **2** |
 
+**Penomoran poster:** poster memuat tiga skenario. S1 dan S2 poster sama dengan S1 dan S2 laporan, sedangkan **S3 poster (Gangguan Ganda) = S4 laporan**.
+
 Catatan pembanding normal:
 - **S3 (`PU → PERPUS`, normal):** `42,0 petak | 45,6 m | 49,0 dtk`.
 - **S4 (`R302 → R303`, normal):** `12,0 petak | 9,6 m | 8,0 dtk`.
@@ -116,7 +118,7 @@ Catatan pembanding normal:
 
 | Kode | Ruas (`dari → ke`) | Jenis | Petak | Jarak (m) | Estimasi (dtk) | Status |
 |---|---|---|---:|---:|---:|---|
-| `K1-U2` | `PB → R102` | koridor | 8,0 | 6,4 | 5,33 | Terukur |
+| `K1-U2` | `PU → R102` | koridor | 8,0 | 6,4 | 5,33 | Terukur |
 | `K1-U1` | `R102 → R101` | koridor | 13,0 | 10,4 | 8,67 | Terukur |
 | `K1-T1` | `R101 → TT1` | koridor | 7,5 | 6,0 | 5,00 | Terukur |
 | `AL1-T` | `TT1 → LFT1` | akses lift | 3,5 | 2,8 | 2,33 | Terukur (`2–5 petak`) |
@@ -144,6 +146,6 @@ Pada model sebelum kalibrasi, S4 (`R302 → R303`) tampak lebih cepat melalui Lt
 ## 5. Kesimpulan
 
 1. Pemisahan antara **jarak lapangan terukur** (`1 petak = 0,8 m`) dan **estimasi waktu** (`1,2 m/dtk` + asumsi vertikal) menghasilkan model yang transparan, dapat diaudit, dan mudah dikalibrasi ulang tanpa merusak struktur graf.
-2. Rotasi orientasi bangunan $+90^\circ$ menempatkan **Pintu Utama (`PU`) menghadap Utara (`U`)**, selaras dengan kondisi lapangan Gedung Perkuliahan B Kampus UPI Cibiru.
+2. Rotasi orientasi bangunan $-90^\circ$ menempatkan **Pintu Utama (`PU`) menghadap Utara (`U`)**, selaras dengan kondisi lapangan Gedung Perkuliahan B Kampus UPI Cibiru.
 3. Redundansi cincin koridor dan dua *core* vertikal menjaga gedung tetap 2-terhubung hingga tingkat pemadaman listrik penuh (S2–S3), tetapi blokir ganda di Lt.3 memicu 6 *articulation points* (`R301, R304, R305, R307, TB3, TT3`) dan 8 *bridges* kritis.
 4. Penutupan Tangga Timur (`TT`) pada kondisi S4 (menjadi S5) memutus jaringan menjadi 2 komponen dan mengisolasi 4 ruang (`R301, R302, R305, R306`), menegaskan bahwa pemeliharaan akses tangga vertikal bebas hambatan merupakan prioritas utama keselamatan gedung.

@@ -9,7 +9,7 @@ Referensi cepat struktur kode, fungsi inti, konstanta, rumus, dan perintah menja
 | File | Tugas Utama |
 |---|---|
 | `graph-engine.js` | Model graf 5 lantai (`62` simpul, `78` sisi, `180` busur), `FIELD_MEASUREMENTS`, konversi petak→meter→detik, Dijkstra (`time` \| `distance`), Tarjan |
-| `scene-3d.js` | Visualisasi Three.js r186, `buildingRoot.rotation.y = +π/2` (Pintu Utama → Utara, **tanpa kompas**), overlay X-Ray, rute GPS `TubeGeometry`, highlight AP/Bridge |
+| `scene-3d.js` | Visualisasi Three.js r186, `buildingRoot.rotation.y = -π/2` (Pintu Utama → Utara, **tanpa kompas**), overlay X-Ray, rute GPS `TubeGeometry`, highlight AP/Bridge |
 | `main.js` | State UI, preset S1–S5, toggle metrik (`time` \| `distance`), binding dropdown, tooltip hover, panel statistik |
 | `index.html` | Layout 2 tab (`Jalur Mobilisasi & Uji Gangguan` / `Konsep Pemodelan Graf`), tema *Smoked Frosted Glass × RE-Engine* |
 | `styles.css` | CSS monokrom (`Barlow Condensed`, `Inter`, `JetBrains Mono`) |

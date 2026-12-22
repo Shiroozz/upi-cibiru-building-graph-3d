@@ -12,7 +12,7 @@
 - Muhammad Syafiq Ghazwani (`2603698`)
 - Aric Rashad (`2606080`)
 
-**Finalization Date:** December 21, 2026
+**Finalization Date:** December 21, 2026 (revised December 22, 2026)
 
 ---
 
@@ -30,10 +30,10 @@ Campus mobilization and emergency evacuation require measurable routing models c
 2. **Accurate Geographic Orientation:** The 3D building root group is rotated $-90^\circ$ (pure rigid rotation, no mirroring) around the vertical ($+Y$) axis so world directions match field orientation:
    - **North (`U`, $-Z$):** Front wing containing the **Main Entrance (`PU`)** and 4 rooms per floor (F1–F3).
    - **South (`S`, $+Z$):** Rear wing containing the **Toilet blocks (`T1–T5`)** and 3 rooms per floor.
-   - **West (`B`, $-X$):** Left vertical core containing **East Stair (`TT`)** and **West Elevator (`LU`)**.
+   - **East (`T`, $+X$):** Right vertical core containing **East Stair (`TT`)** and **East Elevator (`LFT`)**.
    - **West (`B`, $-X$):** Left vertical core containing **West Stair (`TB`)**, **West Elevator (`LFB`)**, and **Side Entrance (`PB`)** on Floor 1.
 
-Note: Internal identifiers (`PU`, `PB`, `TT`, `LFT`, `TB`, `LFB`) are retained for code compatibility, while all UI labels and street descriptions reflect the corrected geographic directions.
+Note: This report uses the display codes (`PU`, `PB`, `TT`, `LFT`, `TB`, `LFB`). The internal IDs in `graph-engine.js` (`PB`, `PS`, `TU`, `LU`, `TS`, `LS`, in the same order) are retained for code compatibility, while all UI labels and street descriptions reflect the corrected geographic directions.
 
 ---
 
@@ -57,11 +57,11 @@ $$d_e = t_e \times 0.8\ \text{m}, \qquad w_{\text{time}}(e) = \frac{d_e}{1.2}\ \
 
 | Floor | Measured Segment | Tiles | Distance (`× 0.8`) | Est. Time (`/ 1.2`) | Provenance |
 |---|---|---:|---:|---:|---|
-| F1 | `PB` → mid corridor (`K1-U2`) | 8.0 | 6.4 m | 5.33 s | Measured |
+| F1 | `PU` → mid corridor (`K1-U2`) | 8.0 | 6.4 m | 5.33 s | Measured |
 | F1 | Mid corridor → left stair turn (`K1-U1`) | 13.0 | 10.4 m | 8.67 s | Measured |
 | F1 | Turn (`6`) + left stair stub (`1.5`) (`K1-T1`) | 7.5 | 6.0 m | 5.00 s | Measured |
 | **F1** | **Total `PU → TT1`** | **28.5** | **22.8 m** | **19.00 s** | **Measured** |
-| F1 | Stub (`1.5`) + right stair side turn (`5`) (`K1-U2`) | 6.5 | 5.2 m | 4.33 s | Measured |
+| F1 | Stub (`1.5`) + right stair side turn (`5`) (`K1-B2`) | 6.5 | 5.2 m | 4.33 s | Measured |
 | F1 | Turn → Institutional Cooperation Room (`K1-B3`) | 5.0 | 4.0 m | 3.33 s | Measured |
 | **F1** | **Total `TB1 → R107`** | **11.5** | **9.2 m** | **7.67 s** | **Measured** |
 | F2 | Left stair stub (`1.5`) + turn to main hall (`5`) (`K2-T1`, `K2-T2`) | 6.5 | 5.2 m | 4.33 s | Measured |
@@ -87,7 +87,7 @@ Blackout state (10 elevator vertices disabled): $|V| = 52$, $|E| = 60$, $|A| = 1
 
 ## 3. Algorithms
 
-1. **Dijkstra's Algorithm (*Shortest Path Tree*):** $O((|V|+|A|)\log|V|)$ with selectable non-negative cost metric:
+1. **Dijkstra's Algorithm (*Shortest Path Tree*):** $O((|V|+|A|)\log|V|)$ in theory with a priority queue. The project code uses linear selection, which is $O(|V|^2+|A|)$. It supports a selectable non-negative cost metric:
    - `metric = 'time'`: minimizes estimated travel time $w_{\text{time}}(e)$ (s).
    - `metric = 'distance'`: minimizes total distance $d_e$ (m).
    Outputs `totalTiles`, `totalDistanceM`, `totalTimeS`, and full segment-level `steps`.
@@ -107,6 +107,8 @@ Blackout state (10 elevator vertices disabled): $|V| = 52$, $|E| = 60$, $|A| = 1
 | **S4 Dual Failure** | `R302 → R303`, lifts off + `K3-U2`, `K3-S2` blocked | 52 / 58 / 116 | 78.0 | 90.4 m | 88.0 s | 11.00× time / 9.42× dist | 51 | 6 / 8 | 1 |
 | **S5 Isolated Wing** | `R302 → PU`, S4 + East Stair (`TT`) closed | 52 / 54 / 108 | ∞ | ∞ | **UNREACHABLE** | — | 4 | 10 / 12 | **2** |
 
+**Poster numbering:** the poster shows three scenarios. Poster S1 and S2 match report S1 and S2, while **poster S3 (Dual Disruption) = report S4**.
+
 Normal baselines:
 - **S3 (`PU → PERPUS`):** `42.0 tiles | 45.6 m | 49.0 s`.
 - **S4 (`R302 → R303`):** `12.0 tiles | 9.6 m | 8.0 s`.
@@ -115,7 +117,7 @@ Normal baselines:
 
 | Code | Segment (`from → to`) | Kind | Tiles | Dist (m) | Est. Time (s) | Provenance |
 |---|---|---|---:|---:|---:|---|
-| `K1-U2` | `PB → R102` | corridor | 8.0 | 6.4 | 5.33 | Measured |
+| `K1-U2` | `PU → R102` | corridor | 8.0 | 6.4 | 5.33 | Measured |
 | `K1-U1` | `R102 → R101` | corridor | 13.0 | 10.4 | 8.67 | Measured |
 | `K1-T1` | `R101 → TT1` | corridor | 7.5 | 6.0 | 5.00 | Measured |
 | `AL1-T` | `TT1 → LFT1` | lift-access | 3.5 | 2.8 | 2.33 | Measured (`2–5 tiles`) |
@@ -143,6 +145,6 @@ In the pre-calibration prototype, S4 (`R302 → R303`) favored Floor 4 (`103 s`)
 ## 5. Conclusions
 
 1. Anchoring corridor weights to measured tile distances (`1 tile = 0.8 m`) and deriving walking time from `1.2 m/s` ensures full auditability and clean future recalibration.
-2. Rotating the building $+90^\circ$ places the **Main Entrance (`PU`) facing North (`U`)**, aligning the 3D scene with Academic Building B in the field.
+2. Rotating the building $-90^\circ$ places the **Main Entrance (`PU`) facing North (`U`)**, aligning the 3D scene with Academic Building B in the field.
 3. The ring topology and dual vertical cores maintain zero single points of failure during power outages (S2–S3), while dual corridor blockage on Floor 3 creates 6 articulation points (`R301, R304, R305, R307, TB3, TT3`) and 8 critical bridges.
 4. Closing the East Stairwell (`TT`) during S4 disconnects the graph into 2 components and isolates 4 rooms (`R301, R302, R305, R306`), emphasizing unobstructed stairwell access for building safety.

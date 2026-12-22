@@ -2,7 +2,7 @@
 
 **Proyek:** Gedung Baru 5 Lantai 3D — Pemodelan Graf Jalur Mobilisasi  
 **Kelompok:** 15 (Kampus UPI Cibiru)  
-**Tanggal:** 21 Desember 2026  
+**Tanggal:** 22 Desember 2026  
 
 ---
 
@@ -24,13 +24,13 @@ Sistem mencari titik rawan putus memakai **Algoritma Tarjan**.
 - **Orientasi gedung (tanpa kompas):**
   - **Utara (`U`):** Pintu Utama (`PU`).
   - **Selatan (`S`):** Zona Toilet (`T1–T5`) & sisi belakang.
-  - **Barat (`B`):** Tangga Timur (`TT`) & Lift Barat (`LU`).
+  - **Timur (`T`):** Tangga Timur (`TT`) & Lift Timur (`LFT`).
   - **Barat (`B`):** Tangga Barat (`TB`), Lift Barat (`LFB`), & Pintu Samping (`PB`).
 
 ## 3. Data Pengukuran Lapangan (Lt.1–Lt.2)
 | Lantai | Ruas | Petak | Meter | Estimasi Waktu |
 |---|---|---:|---:|---:|
-| Lt.1 | Pintu Utama `PB` → koridor tengah | 8,0 | 6,4 m | 5,3 dtk |
+| Lt.1 | Pintu Utama `PU` → koridor tengah | 8,0 | 6,4 m | 5,3 dtk |
 | Lt.1 | Koridor tengah → belokan tangga kiri | 13,0 | 10,4 m | 8,7 dtk |
 | Lt.1 | Belokan (`6`) + stub tangga kiri (`1,5`) | 7,5 | 6,0 m | 5,0 dtk |
 | **Lt.1** | **Total `PU → TT1`** | **28,5** | **22,8 m** | **19,0 dtk** |
@@ -58,6 +58,8 @@ Sistem mencari titik rawan putus memakai **Algoritma Tarjan**.
 | S3 | Lift mati (`PU → PERPUS`) | 35,0 | 70,0 m | 89,3 dtk | 0 / 0 | Aman (`1,82×`) |
 | S4 | Lift mati + 2 blok Lt.3 (`R302 → R303`) | 78,0 | 90,4 m | 88,0 dtk | 6 / 8 | Memutar (`11,0×`) |
 | S5 | S4 + Tangga Timur tutup (`R302 → PU`) | — | — | — | 10 / 12 | **Terputus (4 ruang)** |
+
+*Catatan:* S3 di poster (Gangguan Ganda) = S4 di tabel ini.
 
 ## 6. Perbedaan Mode Bobot (`R301 → R201`)
 - **Mode Waktu Tercepat:** pilih **Tangga Turun** (`13 petak`, `24,4 m`, `22,7 dtk`).

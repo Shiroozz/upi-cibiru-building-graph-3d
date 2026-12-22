@@ -2,7 +2,7 @@
 
 **Project:** 3D 5-Story Building — Mobilization Graph Model  
 **Team:** Group 15 (UPI Cibiru Campus)  
-**Date:** December 21, 2026  
+**Date:** December 22, 2026  
 
 ---
 
@@ -24,13 +24,13 @@ The system finds weak points with **Tarjan's algorithm**.
 - **Building orientation (no compass rose on canvas):**
   - **North (`U`):** Main Entrance (`PU`).
   - **South (`S`):** Toilet zone (`T1–T5`) and rear wing.
-  - **West (`B`):** East Stair (`TT`) and West Elevator (`LU`).
+  - **East (`T`):** East Stair (`TT`) and East Elevator (`LFT`).
   - **West (`B`):** West Stair (`TB`), West Elevator (`LFB`), and Side Entrance (`PB`).
 
 ## 3. Field Measurement Data (Floors 1–2)
 | Floor | Segment | Tiles | Distance | Est. Time |
 |---|---|---:|---:|---:|
-| F1 | Main Entrance `PB` → mid corridor | 8.0 | 6.4 m | 5.3 s |
+| F1 | Main Entrance `PU` → mid corridor | 8.0 | 6.4 m | 5.3 s |
 | F1 | Mid corridor → left stair turn | 13.0 | 10.4 m | 8.7 s |
 | F1 | Turn (`6`) + left stair stub (`1.5`) | 7.5 | 6.0 m | 5.0 s |
 | **F1** | **Total `PU → TT1`** | **28.5** | **22.8 m** | **19.0 s** |
@@ -58,6 +58,8 @@ The system finds weak points with **Tarjan's algorithm**.
 | S3 | Lifts off (`PU → PERPUS`) | 35.0 | 70.0 m | 89.3 s | 0 / 0 | Safe (`1.82×`) |
 | S4 | Lifts off + 2 F3 blocks (`R302 → R303`) | 78.0 | 90.4 m | 88.0 s | 6 / 8 | Detour (`11.0×`) |
 | S5 | S4 + East Stair closed (`R302 → PU`) | — | — | — | 10 / 12 | **Isolated (4 rooms)** |
+
+*Note:* Poster S3 (Dual Disruption) = S4 in this table.
 
 ## 6. Optimization Mode Comparison (`R301 → R201`)
 - **Fastest Time mode:** selects **Stair Down** (`13 tiles`, `24.4 m`, `22.7 s`).
